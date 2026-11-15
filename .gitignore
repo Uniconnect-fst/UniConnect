@@ -1,0 +1,18 @@
+node_modules/
+dist/
+.angular/
+coverage/
+*.tsbuildinfo
+
+# Secrets : ne jamais commiter
+.env
+.env.*
+!.env.example
+
+supabase/.temp/
+apps/api/uploads/*
+!apps/api/uploads/.gitkeep
+
+*.log
+.DS_Store
+Thumbs.db
