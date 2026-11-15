@@ -1,0 +1,40 @@
+import type { UserRole, UserStatus } from './enums.js';
+
+/**
+ * Source unique des regles de permissions, utilisee par l'API (autorite) et le front (affichage).
+ * Toute nouvelle action doit etre ajoutee ici avec ses tests.
+ */
+export type Action =
+  | 'nav:mon-espace'
+  | 'nav:gerer-club'
+  | 'nav:administration'
+  | 'club:create'
+  | 'user:search'
+  | 'club:manage';
+
+export interface Actor {
+  role: UserRole;
+  status: UserStatus;
+  managedClubIds: readonly string[];
+}
+
+export interface Resource {
+  clubId?: string;
+}
+
+export function can(actor: Actor | null | undefined, action: Action, resource: Resource = {}): boolean {
+  if (!actor || actor.status !== 'actif') return false;
+  const isAdmin = actor.role === 'administrateur';
+  switch (action) {
+    case 'nav:mon-espace':
+      return actor.role === 'etudiant';
+    case 'nav:gerer-club':
+      return actor.managedClubIds.length > 0;
+    case 'nav:administration':
+    case 'club:create':
+    case 'user:search':
+      return isAdmin;
+    case 'club:manage':
+      return isAdmin || (resource.clubId !== undefined && actor.managedClubIds.includes(resource.clubId));
+  }
+}

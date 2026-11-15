@@ -1,0 +1,121 @@
+import type { ClubDto, CurrentUser, StudentSummary, UserRole } from '@uniconnect/shared';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { ClubRepository, Identity, NewClub, UserRepository } from '../domain.js';
+
+interface UserRow {
+  id: string;
+  email: string;
+  first_name: string;
+  last_name: string;
+  role: CurrentUser['role'];
+  status: CurrentUser['status'];
+}
+
+const USER_COLUMNS = 'id,email,first_name,last_name,role,status';
+const UNIQUE_VIOLATION = '23505';
+
+export class SupabaseUserRepository implements UserRepository {
+  constructor(private readonly db: SupabaseClient) {}
+
+  private async toUser(row: UserRow): Promise<CurrentUser> {
+    const { data, error } = await this.db
+      .from('memberships')
+      .select('club_id')
+      .eq('user_id', row.id)
+      .eq('role', 'responsable')
+      .eq('status', 'accepte');
+    if (error) throw error;
+    return {
+      id: row.id,
+      email: row.email,
+      firstName: row.first_name,
+      lastName: row.last_name,
+      role: row.role,
+      status: row.status,
+      managedClubIds: (data ?? []).map((m) => m.club_id as string),
+    };
+  }
+
+  async findByClerkId(clerkId: string) {
+    const { data, error } = await this.db.from('users').select(USER_COLUMNS).eq('clerk_id', clerkId).maybeSingle();
+    if (error) throw error;
+    return data ? this.toUser(data as UserRow) : null;
+  }
+
+  async findById(id: string) {
+    const { data, error } = await this.db.from('users').select(USER_COLUMNS).eq('id', id).maybeSingle();
+    if (error) throw error;
+    return data ? this.toUser(data as UserRow) : null;
+  }
+
+  async create(identity: Identity, role: UserRole) {
+    const { data, error } = await this.db
+      .from('users')
+      .insert({
+        clerk_id: identity.clerkId,
+        email: identity.email,
+        first_name: identity.firstName,
+        last_name: identity.lastName,
+        role,
+      })
+      .select(USER_COLUMNS)
+      .single();
+    if (error) {
+      // Deux premieres requetes simultanees : la seconde relit la ligne creee par la premiere.
+      if (error.code === UNIQUE_VIOLATION) {
+        const existing = await this.findByClerkId(identity.clerkId);
+        if (existing) return existing;
+      }
+      throw error;
+    }
+    return this.toUser(data as UserRow);
+  }
+
+  async searchStudents(query: string): Promise<StudentSummary[]> {
+    // Retire les caracteres qui ont un sens dans la syntaxe de filtre PostgREST.
+    const term = query.replace(/[%,()*\\:."']/g, ' ').trim();
+    let request = this.db
+      .from('users')
+      .select('id,email,first_name,last_name')
+      .eq('role', 'etudiant')
+      .eq('status', 'actif')
+      .order('last_name')
+      .limit(20);
+    if (term) {
+      request = request.or(`first_name.ilike.%${term}%,last_name.ilike.%${term}%,email.ilike.%${term}%`);
+    }
+    const { data, error } = await request;
+    if (error) throw error;
+    return (data ?? []).map((r) => ({ id: r.id, email: r.email, firstName: r.first_name, lastName: r.last_name }));
+  }
+}
+
+export class SupabaseClubRepository implements ClubRepository {
+  constructor(private readonly db: SupabaseClient) {}
+
+  async createWithResponsable(club: NewClub): Promise<ClubDto | 'slug_taken'> {
+    const { data, error } = await this.db.rpc('create_club_with_responsable', {
+      p_name: club.name,
+      p_slug: club.slug,
+      p_description: club.description,
+      p_category: club.category,
+      p_is_official: club.isOfficial,
+      p_created_by: club.createdBy,
+      p_responsable_id: club.responsableId,
+    });
+    if (error) {
+      if (error.code === UNIQUE_VIOLATION) return 'slug_taken';
+      throw error;
+    }
+    const row = data as Record<string, unknown>;
+    return {
+      id: row['id'] as string,
+      slug: row['slug'] as string,
+      name: row['name'] as string,
+      description: row['description'] as string,
+      category: row['category'] as ClubDto['category'],
+      isOfficial: row['is_official'] as boolean,
+      isActive: row['is_active'] as boolean,
+    };
+  }
+}

@@ -1,1 +1,13 @@
-/* You can add global styles to this file, and also import other style files */
+:root { font-family: system-ui, sans-serif; color: #1b1f24; --accent: #4f46e5; }
+body { margin: 0; background: #f7f8fa; }
+.topbar { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 1.5rem; background: #fff; border-bottom: 1px solid #e5e7eb; }
+.topbar nav { display: flex; gap: 1rem; align-items: center; }
+.brand { font-weight: 700; color: var(--accent); text-decoration: none; }
+.shell { max-width: 56rem; margin: 2rem auto; padding: 0 1rem; }
+form { display: grid; gap: 1rem; }
+label { display: grid; gap: 0.25rem; }
+input, textarea, select, button { font: inherit; padding: 0.5rem; }
+button { cursor: pointer; }
+.alert { color: #b91c1c; }
+.success { color: #15803d; }
+.auth { display: grid; justify-items: center; gap: 1rem; }

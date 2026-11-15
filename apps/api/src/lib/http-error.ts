@@ -1,4 +1,5 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
+import { ZodError } from 'zod';
 
 export class HttpError extends Error {
   constructor(
@@ -15,6 +16,10 @@ export const notFound: RequestHandler = (_req, _res, next) => next(new HttpError
 export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   if (err instanceof HttpError) {
     res.status(err.status).json({ error: { code: err.code ?? 'ERROR', message: err.message } });
+    return;
+  }
+  if (err instanceof ZodError) {
+    res.status(400).json({ error: { code: 'VALIDATION', message: 'Donnees invalides', details: err.issues } });
     return;
   }
   console.error(err);
