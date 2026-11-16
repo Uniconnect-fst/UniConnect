@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { decideMembershipSchema, decideReportSchema, postInputSchema, reportInputSchema } from './schemas.js';
+import {
+  agendaQuerySchema,
+  decideMembershipSchema,
+  decideReportSchema,
+  eventInputSchema,
+  postInputSchema,
+  reportInputSchema,
+} from './schemas.js';
 
 describe('postInputSchema (US10)', () => {
   it('titre et contenu obligatoires, espaces retirés', () => {
@@ -76,6 +83,64 @@ describe('reportInputSchema (US21)', () => {
   it('cible : annonce, événement ou club, identifiée par un uuid', () => {
     expect(reportInputSchema.safeParse({ ...base, targetType: 'user', reason: 'spam' }).success).toBe(false);
     expect(reportInputSchema.safeParse({ ...base, targetId: '12', reason: 'spam' }).success).toBe(false);
+  });
+});
+
+describe('eventInputSchema (US11)', () => {
+  const valid = {
+    title: 'Atelier Arduino',
+    location: 'Salle B12',
+    startsAt: '2026-12-01T17:00:00Z',
+    endsAt: '2026-12-01T19:00:00Z',
+    registrationDeadline: '2026-11-30T22:00:00Z',
+    capacity: 30,
+  };
+  it('accepte une saisie valide : description vide et visibilité « public » par défaut', () => {
+    expect(eventInputSchema.parse({ ...valid, title: '  Atelier Arduino  ' })).toEqual({
+      ...valid,
+      description: '',
+      visibility: 'public',
+    });
+  });
+  it('titre, lieu et dates obligatoires', () => {
+    expect(eventInputSchema.safeParse({ ...valid, title: 'ab' }).success).toBe(false);
+    expect(eventInputSchema.safeParse({ ...valid, location: ' ' }).success).toBe(false);
+    expect(eventInputSchema.safeParse({ ...valid, startsAt: 'demain' }).success).toBe(false);
+    expect(eventInputSchema.safeParse({ ...valid, endsAt: undefined }).success).toBe(false);
+  });
+  it('la fin doit être après le début', () => {
+    expect(eventInputSchema.safeParse({ ...valid, endsAt: valid.startsAt }).success).toBe(false);
+    const res = eventInputSchema.safeParse({ ...valid, endsAt: '2026-12-01T16:00:00Z' });
+    expect(res.success).toBe(false);
+    expect(res.error?.issues[0]?.path).toEqual(['endsAt']);
+  });
+  it("la date limite d'inscription ne dépasse pas le début", () => {
+    expect(eventInputSchema.safeParse({ ...valid, registrationDeadline: valid.startsAt }).success).toBe(true);
+    const res = eventInputSchema.safeParse({ ...valid, registrationDeadline: '2026-12-01T17:00:01Z' });
+    expect(res.success).toBe(false);
+    expect(res.error?.issues[0]?.path).toEqual(['registrationDeadline']);
+  });
+  it('compare les instants, quel que soit le fuseau saisi', () => {
+    // 18:00 à Tunis (+01:00) = 17:00 UTC : la fin n'est pas après le début.
+    expect(eventInputSchema.safeParse({ ...valid, endsAt: '2026-12-01T18:00:00+01:00' }).success).toBe(false);
+  });
+  it('capacité : entier supérieur ou égal à 1', () => {
+    expect(eventInputSchema.safeParse({ ...valid, capacity: 0 }).success).toBe(false);
+    expect(eventInputSchema.safeParse({ ...valid, capacity: 2.5 }).success).toBe(false);
+    expect(eventInputSchema.safeParse({ ...valid, capacity: '30' }).success).toBe(false);
+    expect(eventInputSchema.parse({ ...valid, capacity: 1 }).capacity).toBe(1);
+  });
+});
+
+describe('agendaQuerySchema (US05)', () => {
+  it('page 1 par défaut ; le numéro de page vient de l’URL (texte)', () => {
+    expect(agendaQuerySchema.parse({})).toEqual({ page: 1 });
+    expect(agendaQuerySchema.parse({ page: '3' })).toEqual({ page: 3 });
+  });
+  it('refuse une page nulle, négative ou non numérique', () => {
+    for (const page of ['0', '-1', 'abc', '1.5']) {
+      expect(agendaQuerySchema.safeParse({ page }).success).toBe(false);
+    }
   });
 });
 

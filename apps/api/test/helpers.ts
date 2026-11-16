@@ -1,7 +1,10 @@
 import type {
+  AgendaEventDto,
   ClubDto,
   ClubMemberDto,
   CurrentUser,
+  EventDto,
+  EventInput,
   MembershipRequestDto,
   MembershipRole,
   MembershipStatus,
@@ -22,6 +25,7 @@ import { compareMembers } from '../src/repositories/member.repository.js';
 import type {
   ClubRepository,
   Deps,
+  EventRepository,
   Identity,
   MemberRepository,
   MembershipDecision,
@@ -29,6 +33,7 @@ import type {
   NewClub,
   PostRepository,
   ReportRepository,
+  UpcomingEventsQuery,
   UserRepository,
 } from '../src/types/domain.js';
 
@@ -261,6 +266,9 @@ export class FakeMembers implements MemberRepository {
   async isMember(clubId: string, userId: string) {
     return this.store.rows.some((r) => r.clubId === clubId && r.userId === userId && r.status === 'accepte');
   }
+  async clubIdsOf(userId: string) {
+    return this.store.rows.filter((r) => r.userId === userId && r.status === 'accepte').map((r) => r.clubId);
+  }
   async countResponsables(clubId: string) {
     return this.store.rows.filter((r) => r.clubId === clubId && r.status === 'accepte' && r.role === 'responsable')
       .length;
@@ -313,7 +321,91 @@ export class FakePosts implements PostRepository {
   }
 }
 
-type StoredReport = ReportDto & { reporterId: string; handledBy: string | null; handledAt: string | null };
+export class FakeEvents implements EventRepository {
+  events: EventDto[] = [];
+  private clock = Date.parse('2026-11-01T08:00:00Z');
+  constructor(private readonly clubs: FakeClubs) {}
+
+  private now() {
+    this.clock += 60_000;
+    return new Date(this.clock).toISOString();
+  }
+
+  /** Simule des inscriptions (US12, portée par une autre branche). */
+  setRegisteredCount(eventId: string, count: number) {
+    this.events.find((e) => e.id === eventId)!.registeredCount = count;
+  }
+
+  /** Simule un événement masqué par l'administration (US22). */
+  hide(eventId: string) {
+    this.events.find((e) => e.id === eventId)!.isHidden = true;
+  }
+
+  private row(clubId: string, eventId: string) {
+    return this.events.find((e) => e.id === eventId && e.clubId === clubId);
+  }
+
+  async listByClub(clubId: string, { includeHidden = false } = {}) {
+    return this.events
+      .filter((e) => e.clubId === clubId && (includeHidden || !e.isHidden))
+      .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+  }
+  async find(clubId: string, eventId: string, { includeHidden = false } = {}) {
+    const event = this.row(clubId, eventId);
+    return event && (includeHidden || !event.isHidden) ? event : null;
+  }
+  async create(clubId: string, input: EventInput) {
+    const at = this.now();
+    const event: EventDto = {
+      id: crypto.randomUUID(),
+      clubId,
+      ...input,
+      registeredCount: 0,
+      status: 'planifie',
+      isHidden: false,
+      createdAt: at,
+      updatedAt: at,
+    };
+    this.events.push(event);
+    return event;
+  }
+  async update(clubId: string, eventId: string, input: EventInput) {
+    const event = this.row(clubId, eventId);
+    if (!event) return 'not_found' as const;
+    Object.assign(event, input, { updatedAt: this.now() });
+    return event;
+  }
+  async cancel(clubId: string, eventId: string) {
+    const event = this.row(clubId, eventId);
+    if (!event) return 'not_found' as const;
+    Object.assign(event, { status: 'annule', updatedAt: this.now() });
+    return event;
+  }
+
+  private withClub(event: EventDto): AgendaEventDto {
+    const club = this.clubs.clubs.find((c) => c.id === event.clubId)!;
+    return { ...event, club: { id: club.id, slug: club.slug, name: club.name } };
+  }
+  private isShown(event: EventDto, includeHidden: boolean) {
+    const club = this.clubs.clubs.find((c) => c.id === event.clubId);
+    return !!club && (includeHidden || (!event.isHidden && club.isActive));
+  }
+
+  async listUpcoming(q: UpcomingEventsQuery) {
+    const all = this.events
+      .filter((e) => Date.parse(e.startsAt) > Date.parse(q.after) && this.isShown(e, q.includeHidden))
+      .filter((e) => e.visibility === 'public' || q.memberClubIds === 'all' || q.memberClubIds.includes(e.clubId))
+      .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt) || a.id.localeCompare(b.id));
+    const from = (q.page - 1) * q.pageSize;
+    return { events: all.slice(from, from + q.pageSize).map((e) => this.withClub(e)), total: all.length };
+  }
+  async findWithClub(eventId: string, { includeHidden = false } = {}) {
+    const event = this.events.find((e) => e.id === eventId);
+    return event && this.isShown(event, includeHidden) ? this.withClub(event) : null;
+  }
+}
+
+type StoredReport =ReportDto & { reporterId: string; handledBy: string | null; handledAt: string | null };
 
 export class FakeReports implements ReportRepository {
   reports: StoredReport[] = [];
@@ -418,6 +510,7 @@ export function setup(profiles: Record<string, Partial<Identity>> = {}, adminEma
   const memberships = new FakeMemberships(store, users);
   const members = new FakeMembers(store, users);
   const posts = new FakePosts(users);
+  const events = new FakeEvents(clubs);
   const reports = new FakeReports(clubs, posts, users);
   const deps: Deps = {
     identity: {
@@ -441,6 +534,7 @@ export function setup(profiles: Record<string, Partial<Identity>> = {}, adminEma
     memberships,
     members,
     posts,
+    events,
     reports,
     adminEmails: new Set(adminEmails),
   };
@@ -452,6 +546,7 @@ export function setup(profiles: Record<string, Partial<Identity>> = {}, adminEma
     memberships,
     members,
     posts,
+    events,
     reports,
   };
 }

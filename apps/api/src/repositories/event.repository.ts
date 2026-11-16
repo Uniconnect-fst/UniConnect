@@ -1,0 +1,159 @@
+import type { AgendaEventDto, EventDto, EventInput, EventStatus, Visibility } from '@uniconnect/shared';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { EventRepository, UpcomingEventsQuery } from '../types/domain.js';
+
+/** Le nombre d'inscrits est compté par la base (`event_registrations(count)`). */
+const EVENT_COLUMNS =
+  'id,club_id,title,description,location,starts_at,ends_at,registration_deadline,capacity,status,visibility,is_hidden,created_at,updated_at,registrations:event_registrations(count)';
+
+interface EventRow {
+  id: string;
+  club_id: string;
+  title: string;
+  description: string;
+  location: string;
+  starts_at: string;
+  ends_at: string;
+  registration_deadline: string;
+  capacity: number;
+  status: EventStatus;
+  visibility: Visibility;
+  is_hidden: boolean;
+  created_at: string;
+  updated_at: string;
+  registrations: { count: number }[] | null;
+}
+
+function toEvent(row: EventRow): EventDto {
+  return {
+    id: row.id,
+    clubId: row.club_id,
+    title: row.title,
+    description: row.description,
+    location: row.location,
+    startsAt: row.starts_at,
+    endsAt: row.ends_at,
+    registrationDeadline: row.registration_deadline,
+    capacity: row.capacity,
+    registeredCount: row.registrations?.[0]?.count ?? 0,
+    status: row.status,
+    visibility: row.visibility,
+    isHidden: row.is_hidden,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+/** US05 : le club organisateur est joint (`!inner` : permet de filtrer sur le club actif). */
+const AGENDA_COLUMNS = `${EVENT_COLUMNS},clubs!inner(id,slug,name,is_active)`;
+/** Code PostgREST quand la page demandée dépasse le nombre de lignes. */
+const RANGE_NOT_SATISFIABLE = 'PGRST103';
+
+interface AgendaRow extends EventRow {
+  clubs: { id: string; slug: string; name: string };
+}
+
+function toAgendaEvent(row: AgendaRow): AgendaEventDto {
+  return { ...toEvent(row), club: { id: row.clubs.id, slug: row.clubs.slug, name: row.clubs.name } };
+}
+
+/** Colonnes saisies par le responsable (les dates sont stockées en UTC par `timestamptz`). */
+function toColumns(input: EventInput) {
+  return {
+    title: input.title,
+    description: input.description,
+    location: input.location,
+    starts_at: input.startsAt,
+    ends_at: input.endsAt,
+    registration_deadline: input.registrationDeadline,
+    capacity: input.capacity,
+    visibility: input.visibility,
+  };
+}
+
+export class SupabaseEventRepository implements EventRepository {
+  constructor(private readonly db: SupabaseClient) {}
+
+  async listByClub(clubId: string, { includeHidden = false } = {}): Promise<EventDto[]> {
+    let query = this.db.from('events').select(EVENT_COLUMNS).eq('club_id', clubId);
+    if (!includeHidden) query = query.eq('is_hidden', false);
+    const { data, error } = await query.order('starts_at', { ascending: true });
+    if (error) throw error;
+    return ((data ?? []) as unknown as EventRow[]).map(toEvent);
+  }
+
+  async find(clubId: string, eventId: string, { includeHidden = false } = {}): Promise<EventDto | null> {
+    let query = this.db.from('events').select(EVENT_COLUMNS).eq('id', eventId).eq('club_id', clubId);
+    if (!includeHidden) query = query.eq('is_hidden', false);
+    const { data, error } = await query.maybeSingle();
+    if (error) throw error;
+    return data ? toEvent(data as unknown as EventRow) : null;
+  }
+
+  async create(clubId: string, input: EventInput): Promise<EventDto> {
+    const { data, error } = await this.db
+      .from('events')
+      .insert({ club_id: clubId, ...toColumns(input) })
+      .select(EVENT_COLUMNS)
+      .single();
+    if (error) throw error;
+    return toEvent(data as unknown as EventRow);
+  }
+
+  async update(clubId: string, eventId: string, input: EventInput): Promise<EventDto | 'not_found'> {
+    return this.patch(clubId, eventId, toColumns(input));
+  }
+
+  async cancel(clubId: string, eventId: string): Promise<EventDto | 'not_found'> {
+    return this.patch(clubId, eventId, { status: 'annule' });
+  }
+
+  async listUpcoming(q: UpcomingEventsQuery): Promise<{ events: AgendaEventDto[]; total: number }> {
+    const from = (q.page - 1) * q.pageSize;
+    const { data, error, count } = await this.upcoming(q, AGENDA_COLUMNS)
+      .order('starts_at', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, from + q.pageSize - 1);
+    if (error) {
+      // Page demandée au-delà de la dernière : liste vide, mais le total reste exact.
+      if (error.code !== RANGE_NOT_SATISFIABLE) throw error;
+      const head = await this.upcoming(q, 'id,clubs!inner(id)', true);
+      if (head.error) throw head.error;
+      return { events: [], total: head.count ?? 0 };
+    }
+    return { events: ((data ?? []) as unknown as AgendaRow[]).map(toAgendaEvent), total: count ?? 0 };
+  }
+
+  /** Filtres de l'agenda : à venir, non masqué, club actif, visibilité autorisée. */
+  private upcoming(q: UpcomingEventsQuery, columns: string, head = false) {
+    let query = this.db.from('events').select(columns, { count: 'exact', head }).gt('starts_at', q.after);
+    if (!q.includeHidden) query = query.eq('is_hidden', false).eq('clubs.is_active', true);
+    if (q.memberClubIds !== 'all') {
+      query =
+        q.memberClubIds.length > 0
+          ? query.or(`visibility.eq.public,club_id.in.(${q.memberClubIds.join(',')})`)
+          : query.eq('visibility', 'public');
+    }
+    return query;
+  }
+
+  async findWithClub(eventId: string, { includeHidden = false } = {}): Promise<AgendaEventDto | null> {
+    let query = this.db.from('events').select(AGENDA_COLUMNS).eq('id', eventId);
+    if (!includeHidden) query = query.eq('is_hidden', false).eq('clubs.is_active', true);
+    const { data, error } = await query.maybeSingle();
+    if (error) throw error;
+    return data ? toAgendaEvent(data as unknown as AgendaRow) : null;
+  }
+
+  private async patch(clubId: string, eventId: string, columns: Record<string, unknown>) {
+    const { data, error } = await this.db
+      .from('events')
+      .update({ ...columns, updated_at: new Date().toISOString() })
+      .eq('id', eventId)
+      .eq('club_id', clubId)
+      .select(EVENT_COLUMNS)
+      .maybeSingle();
+    if (error) throw error;
+    return data ? toEvent(data as unknown as EventRow) : ('not_found' as const);
+  }
+}

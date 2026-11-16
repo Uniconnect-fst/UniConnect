@@ -2,6 +2,8 @@ import { Routes } from '@angular/router';
 import { permissionGuard } from './core/guards/auth.guards';
 import { AdminNewClubPage } from './pages/admin/admin-new-club.page';
 import { AdminReportsPage } from './pages/admin/admin-reports.page';
+import { AgendaPage } from './pages/events/agenda.page';
+import { EventDetailPage } from './pages/events/event-detail.page';
 import { HomePage } from './pages/home/home.page';
 import { ManageClubPage } from './pages/manage-club/manage-club.page';
 import { PlaceholderPage } from './pages/placeholder/placeholder.page';
@@ -12,6 +14,9 @@ export const routes: Routes = [
   { path: '', component: HomePage },
   { path: 'connexion', component: SignInPage },
   { path: 'inscription', component: SignUpPage },
+  // US05 : agenda public (visiteurs acceptés)
+  { path: 'evenements', component: AgendaPage },
+  { path: 'evenements/:eventId', component: EventDetailPage },
   {
     path: 'mon-espace',
     component: PlaceholderPage,

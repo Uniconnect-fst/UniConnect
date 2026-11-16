@@ -97,4 +97,14 @@ export class SupabaseMemberRepository implements MemberRepository {
     if (error) throw error;
     return (count ?? 0) > 0;
   }
+
+  async clubIdsOf(userId: string): Promise<string[]> {
+    const { data, error } = await this.db
+      .from('memberships')
+      .select('club_id')
+      .eq('user_id', userId)
+      .eq('status', 'accepte');
+    if (error) throw error;
+    return ((data ?? []) as { club_id: string }[]).map((row) => row.club_id);
+  }
 }
