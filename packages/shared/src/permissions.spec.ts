@@ -65,6 +65,17 @@ describe('report:create - US21', () => {
   });
 });
 
+describe('event:register - US12', () => {
+  it('réservé aux étudiants actifs, responsables de club compris', () => {
+    expect(can(actor(), 'event:register')).toBe(true);
+    expect(can(actor({ managedClubIds: ['c1'] }), 'event:register')).toBe(true);
+    expect(can(actor({ role: 'enseignant' }), 'event:register')).toBe(false);
+    expect(can(actor({ role: 'administrateur' }), 'event:register')).toBe(false);
+    expect(can(actor({ status: 'suspendu' }), 'event:register')).toBe(false);
+    expect(can(null, 'event:register')).toBe(false);
+  });
+});
+
 describe('report:handle - US22', () => {
   it('réservé aux administrateurs actifs', () => {
     expect(can(actor({ role: 'administrateur' }), 'report:handle')).toBe(true);

@@ -2,7 +2,7 @@ import { Router } from 'express';
 import type { Services } from '../services/index.js';
 import { adminRoutes } from './admin.routes.js';
 import { clubRoutes } from './club.routes.js';
-import { eventRoutes } from './event.routes.js';
+import { eventRoutes, registrationRoutes } from './event.routes.js';
 import { manageRoutes } from './manage.routes.js';
 import { meRoutes } from './me.routes.js';
 import { reportRoutes } from './report.routes.js';
@@ -17,6 +17,12 @@ export function publicRoutes(services: Services): Router {
 /** Toutes les routes authentifiées, montées sous `/api`. */
 export function apiRoutes(services: Services): Router {
   const router = Router();
-  router.use(meRoutes(), reportRoutes(services), adminRoutes(services), manageRoutes(services));
+  router.use(
+    meRoutes(),
+    registrationRoutes(services),
+    reportRoutes(services),
+    adminRoutes(services),
+    manageRoutes(services),
+  );
   return router;
 }

@@ -140,6 +140,7 @@ describe('US05 - détail d’un événement', () => {
       status: 'planifie',
       club: { id: robotique.id, name: 'Club Robotique' },
     });
+    expect(res.body.isRegistered).toBe(false);
     expect(res.body.event.startsAt).toBeTruthy();
     expect(res.body.event.registrationDeadline).toBeTruthy();
   });

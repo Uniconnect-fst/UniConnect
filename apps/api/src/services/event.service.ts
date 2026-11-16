@@ -4,18 +4,27 @@ import {
   type AgendaEventDto,
   type AgendaPageDto,
   type CurrentUser,
+  type EventDetailDto,
   type EventDto,
   type EventInput,
 } from '@uniconnect/shared';
 import { HttpError } from '../lib/http-error.js';
-import type { Deps } from '../types/domain.js';
+import type { Deps, RegistrationResult } from '../types/domain.js';
 
 /** US22 : un contenu masqué n'est plus visible que des administrateurs. */
 const isAdmin = (viewer: CurrentUser | null) => viewer?.role === 'administrateur' && viewer.status === 'actif';
 
 const notFound = () => new HttpError(404, 'Événement introuvable', 'NOT_FOUND');
 
-/** US05 : agenda public ; US11 : création, modification et annulation des événements d'un club. */
+/** US12 : refus d'inscription -> [code, message] de la réponse 409. */
+const REGISTRATION_ERRORS: Record<Exclude<RegistrationResult, 'ok' | 'not_found'>, [string, string]> = {
+  cancelled: ['EVENT_CANCELLED', 'Cet événement est annulé'],
+  closed: ['REGISTRATION_CLOSED', 'La date limite d’inscription est passée'],
+  full: ['EVENT_FULL', 'Cet événement est complet'],
+  duplicate: ['ALREADY_REGISTERED', 'Vous êtes déjà inscrit à cet événement'],
+};
+
+/** US05 : agenda public ; US11 : gestion des événements d'un club ; US12 : inscriptions. */
 export class EventService {
   constructor(private readonly deps: Pick<Deps, 'events' | 'members'>) {}
 
@@ -51,6 +60,40 @@ export class EventService {
       if (!canSeeContent(event.visibility, viewer ? { ...viewer, isClubMember } : null)) throw notFound();
     }
     return event;
+  }
+
+  /** US05 + US12 : détail d'un événement, et si `viewer` y est inscrit. */
+  async getDetail(eventId: string, viewer: CurrentUser | null): Promise<EventDetailDto> {
+    const event = await this.getVisible(eventId, viewer);
+    const isRegistered = !!viewer && (await this.deps.events.isRegistered(eventId, viewer.id));
+    return { event, isRegistered };
+  }
+
+  /**
+   * US12 : inscription d'un étudiant. Refusée si l'événement est complet, annulé,
+   * si la date limite est passée ou si l'étudiant est déjà inscrit.
+   */
+  async register(eventId: string, student: CurrentUser): Promise<EventDetailDto> {
+    await this.getVisible(eventId, student);
+    const result = await this.deps.events.register(eventId, student.id);
+    if (result === 'not_found') throw notFound();
+    if (result !== 'ok') {
+      const [code, message] = REGISTRATION_ERRORS[result];
+      throw new HttpError(409, message, code);
+    }
+    return { event: await this.getVisible(eventId, student), isRegistered: true };
+  }
+
+  /** US12 : désinscription, possible jusqu'au début de l'événement. */
+  async unregister(eventId: string, student: CurrentUser): Promise<EventDetailDto> {
+    const event = await this.getVisible(eventId, student);
+    if (Date.parse(event.startsAt) <= Date.now()) {
+      throw new HttpError(409, 'L’événement a déjà commencé : la désinscription n’est plus possible', 'EVENT_STARTED');
+    }
+    if (!(await this.deps.events.unregister(eventId, student.id))) {
+      throw new HttpError(409, 'Vous n’êtes pas inscrit à cet événement', 'NOT_REGISTERED');
+    }
+    return { event: await this.getVisible(eventId, student), isRegistered: false };
   }
 
   /** Tous les événements du club, annulés compris (espace « Gérer mon club »), du plus proche au plus lointain. */

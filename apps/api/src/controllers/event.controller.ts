@@ -38,8 +38,18 @@ export function eventController({ events }: Pick<Services, 'events'>) {
 
   /** US05 : détail d'un événement (visiteurs acceptés). */
   const getOne: RequestHandler = async (req, res) => {
-    res.json({ event: await events.getVisible(eventIdOf(req), req.user ?? null) });
+    res.json(await events.getDetail(eventIdOf(req), req.user ?? null));
   };
 
-  return { list, create, update, cancel, listUpcoming, getOne };
+  /** US12 : inscription de l'étudiant connecté. */
+  const register: RequestHandler = async (req, res) => {
+    res.status(201).json(await events.register(eventIdOf(req), req.user!));
+  };
+
+  /** US12 : désinscription de l'étudiant connecté. */
+  const unregister: RequestHandler = async (req, res) => {
+    res.json(await events.unregister(eventIdOf(req), req.user!));
+  };
+
+  return { list, create, update, cancel, listUpcoming, getOne, register, unregister };
 }

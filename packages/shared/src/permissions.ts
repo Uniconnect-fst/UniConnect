@@ -11,6 +11,7 @@ export type Action =
   | 'club:create'
   | 'user:search'
   | 'club:manage'
+  | 'event:register'
   | 'report:create'
   | 'report:handle';
 
@@ -39,6 +40,9 @@ export function can(actor: Actor | null | undefined, action: Action, resource: R
       return isAdmin;
     case 'club:manage':
       return isAdmin || (resource.clubId !== undefined && actor.managedClubIds.includes(resource.clubId));
+    case 'event:register':
+      // US12 : l'inscription aux événements est réservée aux étudiants (responsables de club compris).
+      return actor.role === 'etudiant';
     case 'report:create':
       // US21 : tout utilisateur connecté (et actif) peut signaler un contenu.
       return true;

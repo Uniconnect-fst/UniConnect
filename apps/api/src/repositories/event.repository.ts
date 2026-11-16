@@ -1,6 +1,7 @@
 import type { AgendaEventDto, EventDto, EventInput, EventStatus, Visibility } from '@uniconnect/shared';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { EventRepository, UpcomingEventsQuery } from '../types/domain.js';
+import type { EventRepository, RegistrationResult, UpcomingEventsQuery } from '../types/domain.js';
+import { UNIQUE_VIOLATION } from './supabase-errors.js';
 
 /** Le nombre d'inscrits est compté par la base (`event_registrations(count)`). */
 const EVENT_COLUMNS =
@@ -48,6 +49,14 @@ function toEvent(row: EventRow): EventDto {
 const AGENDA_COLUMNS = `${EVENT_COLUMNS},clubs!inner(id,slug,name,is_active)`;
 /** Code PostgREST quand la page demandée dépasse le nombre de lignes. */
 const RANGE_NOT_SATISFIABLE = 'PGRST103';
+
+/** US12 : exceptions levées par la fonction SQL `register_for_event`. */
+const REGISTRATION_REFUSALS: Record<string, RegistrationResult> = {
+  EVENT_NOT_FOUND: 'not_found',
+  EVENT_CANCELLED: 'cancelled',
+  REGISTRATION_CLOSED: 'closed',
+  EVENT_FULL: 'full',
+};
 
 interface AgendaRow extends EventRow {
   clubs: { id: string; slug: string; name: string };
@@ -143,6 +152,37 @@ export class SupabaseEventRepository implements EventRepository {
     const { data, error } = await query.maybeSingle();
     if (error) throw error;
     return data ? toAgendaEvent(data as unknown as AgendaRow) : null;
+  }
+
+  async register(eventId: string, userId: string): Promise<RegistrationResult> {
+    // Fonction SQL `register_for_event` : verrouille l'événement, vérifie puis insère (voir la migration initiale).
+    const { error } = await this.db.rpc('register_for_event', { p_event_id: eventId, p_user_id: userId });
+    if (!error) return 'ok';
+    if (error.code === UNIQUE_VIOLATION) return 'duplicate';
+    const refusal = Object.entries(REGISTRATION_REFUSALS).find(([code]) => error.message?.includes(code));
+    if (!refusal) throw error;
+    return refusal[1];
+  }
+
+  async unregister(eventId: string, userId: string): Promise<boolean> {
+    const { data, error } = await this.db
+      .from('event_registrations')
+      .delete()
+      .eq('event_id', eventId)
+      .eq('user_id', userId)
+      .select('id');
+    if (error) throw error;
+    return (data ?? []).length > 0;
+  }
+
+  async isRegistered(eventId: string, userId: string): Promise<boolean> {
+    const { count, error } = await this.db
+      .from('event_registrations')
+      .select('id', { count: 'exact', head: true })
+      .eq('event_id', eventId)
+      .eq('user_id', userId);
+    if (error) throw error;
+    return (count ?? 0) > 0;
   }
 
   private async patch(clubId: string, eventId: string, columns: Record<string, unknown>) {
