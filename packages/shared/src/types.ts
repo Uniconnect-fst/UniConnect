@@ -102,6 +102,20 @@ export interface EventDto {
   updatedAt: string;
 }
 
+/** US05 : événement de l'agenda public, avec son club organisateur. */
+export interface AgendaEventDto extends EventDto {
+  club: { id: string; slug: string; name: string };
+}
+
+/** US05 : une page de l'agenda (événements à venir, du plus proche au plus lointain). */
+export interface AgendaPageDto {
+  events: AgendaEventDto[];
+  page: number;
+  pageSize: number;
+  /** Nombre total d'événements à venir visibles par l'utilisateur. */
+  total: number;
+}
+
 /** US21 : signalement déposé par un utilisateur. */
 export interface ReportDto {
   id: string;

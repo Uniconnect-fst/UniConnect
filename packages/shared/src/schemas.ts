@@ -70,6 +70,12 @@ export const eventInputSchema = z
   });
 export type EventInput = z.infer<typeof eventInputSchema>;
 
+/** US05 : agenda des événements à venir, paginé (`?page=2`). */
+export const AGENDA_PAGE_SIZE = 10;
+export const agendaQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).max(10000).default(1),
+});
+
 /** US21 : signalement d'un contenu (motif + commentaire, obligatoire pour « autre »). */
 export const reportInputSchema = z
   .object({

@@ -18,6 +18,7 @@ import { AuthService } from '../../core/services/auth.service';
       <p class="lead">Découvrez les clubs, rejoignez-les et inscrivez-vous à leurs événements, au même endroit.</p>
 
       <div class="actions">
+        <a routerLink="/evenements" class="btn ghost">Voir l’agenda</a>
         @if (!auth.isAuthenticated()) {
           <a routerLink="/inscription" class="btn primary">Créer un compte</a>
           <a routerLink="/connexion" class="btn ghost">Se connecter</a>

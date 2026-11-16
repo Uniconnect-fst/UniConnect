@@ -1,0 +1,24 @@
+import { CAMPUS_TIMEZONE, type EventDto } from '@uniconnect/shared';
+
+const dateTime = new Intl.DateTimeFormat('fr-FR', {
+  dateStyle: 'full',
+  timeStyle: 'short',
+  timeZone: CAMPUS_TIMEZONE,
+});
+
+/** « mardi 1 décembre 2026 à 18:00 », à l'heure du campus. */
+export function formatEventDate(iso: string): string {
+  return dateTime.format(new Date(iso));
+}
+
+/** Places restantes (jamais négatif). */
+export function remainingPlaces(event: Pick<EventDto, 'capacity' | 'registeredCount'>): number {
+  return Math.max(0, event.capacity - event.registeredCount);
+}
+
+/** « 18 places restantes », « 1 place restante » ou « Complet ». */
+export function placesLabel(event: Pick<EventDto, 'capacity' | 'registeredCount'>): string {
+  const left = remainingPlaces(event);
+  if (left === 0) return 'Complet';
+  return left === 1 ? '1 place restante' : `${left} places restantes`;
+}

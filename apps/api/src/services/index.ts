@@ -1,5 +1,6 @@
 import type { Deps } from '../types/domain.js';
 import { ClubService } from './club.service.js';
+import { EventService } from './event.service.js';
 import { MemberService } from './member.service.js';
 import { MembershipService } from './membership.service.js';
 import { PostService } from './post.service.js';
@@ -12,6 +13,7 @@ export interface Services {
   memberships: MembershipService;
   members: MemberService;
   posts: PostService;
+  events: EventService;
   reports: ReportService;
 }
 
@@ -22,6 +24,7 @@ export function createServices(deps: Deps): Services {
     memberships: new MembershipService(deps),
     members: new MemberService(deps),
     posts: new PostService(deps),
+    events: new EventService(deps),
     reports: new ReportService(deps),
   };
 }

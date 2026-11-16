@@ -1,8 +1,11 @@
 import type {
+  AgendaEventDto,
   ClubDto,
   ClubMemberDto,
   CurrentUser,
   DecideMembershipInput,
+  EventDto,
+  EventInput,
   MembershipRequestDto,
   MembershipRole,
   PostDto,
@@ -87,6 +90,8 @@ export interface MemberRepository {
   countResponsables(clubId: string): Promise<number>;
   /** US16 : l'utilisateur est-il membre accepté (membre ou responsable) de ce club ? */
   isMember(clubId: string, userId: string): Promise<boolean>;
+  /** US05 : clubs dont l'utilisateur est membre accepté (membre ou responsable). */
+  clubIdsOf(userId: string): Promise<string[]>;
 }
 
 export interface PostRepository {
@@ -105,6 +110,39 @@ export interface PostRepository {
   ): Promise<PostDto | 'not_found'>;
   /** false si l'annonce n'existe pas dans ce club (ou est masquée, sauf `includeHidden`). */
   delete(clubId: string, postId: string, options?: { includeHidden?: boolean }): Promise<boolean>;
+}
+
+export interface EventRepository {
+  /**
+   * US11 : événements d'un club (annulés compris), du plus proche au plus lointain.
+   * US22 : les événements masqués ne sont inclus que si `includeHidden` (administrateurs).
+   */
+  listByClub(clubId: string, options?: { includeHidden?: boolean }): Promise<EventDto[]>;
+  /** Événement de ce club, ou null (aussi s'il est masqué, sauf `includeHidden`). */
+  find(clubId: string, eventId: string, options?: { includeHidden?: boolean }): Promise<EventDto | null>;
+  create(clubId: string, input: EventInput): Promise<EventDto>;
+  /** 'not_found' si l'événement n'existe pas dans ce club. */
+  update(clubId: string, eventId: string, input: EventInput): Promise<EventDto | 'not_found'>;
+  /** Passe l'événement au statut « annule » ; 'not_found' s'il n'existe pas dans ce club. */
+  cancel(clubId: string, eventId: string): Promise<EventDto | 'not_found'>;
+  /** US05 : une page des événements qui commencent après `after`, du plus proche au plus lointain. */
+  listUpcoming(query: UpcomingEventsQuery): Promise<{ events: AgendaEventDto[]; total: number }>;
+  /**
+   * US05 : un événement avec son club organisateur, ou null.
+   * Masqué ou club désactivé : null, sauf `includeHidden` (administrateurs).
+   */
+  findWithClub(eventId: string, options?: { includeHidden?: boolean }): Promise<AgendaEventDto | null>;
+}
+
+export interface UpcomingEventsQuery {
+  /** Instant ISO : seuls les événements qui commencent après sont renvoyés. */
+  after: string;
+  page: number;
+  pageSize: number;
+  /** US22 : inclure les événements masqués et ceux des clubs désactivés (administrateurs). */
+  includeHidden: boolean;
+  /** US16 : clubs dont les événements « membres » sont visibles ; 'all' pour un administrateur. */
+  memberClubIds: readonly string[] | 'all';
 }
 
 export interface ReportRepository {
@@ -130,6 +168,7 @@ export interface Deps {
   memberships: MembershipRepository;
   members: MemberRepository;
   posts: PostRepository;
+  events: EventRepository;
   reports: ReportRepository;
   /** E-mails promus administrateur a leur premiere connexion (amorcage). */
   adminEmails: ReadonlySet<string>;

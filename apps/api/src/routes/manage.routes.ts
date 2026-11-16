@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { clubController } from '../controllers/club.controller.js';
+import { eventController } from '../controllers/event.controller.js';
 import { memberController } from '../controllers/member.controller.js';
 import { membershipController } from '../controllers/membership.controller.js';
 import { postController } from '../controllers/post.controller.js';
@@ -14,6 +15,7 @@ export function manageRoutes(services: Services): Router {
   const memberships = membershipController(services);
   const members = memberController(services);
   const posts = postController(services);
+  const events = eventController(services);
   const canManageClub = requirePermission('club:manage', clubIdOf);
 
   router.get('/manage/clubs', requirePermission('nav:gerer-club'), clubs.listManaged);
@@ -32,6 +34,12 @@ export function manageRoutes(services: Services): Router {
   router.post('/manage/clubs/:clubId/posts', canManageClub, posts.create);
   router.put('/manage/clubs/:clubId/posts/:postId', canManageClub, posts.update);
   router.delete('/manage/clubs/:clubId/posts/:postId', canManageClub, posts.remove);
+
+  // US11 : événements
+  router.get('/manage/clubs/:clubId/events', canManageClub, events.list);
+  router.post('/manage/clubs/:clubId/events', canManageClub, events.create);
+  router.put('/manage/clubs/:clubId/events/:eventId', canManageClub, events.update);
+  router.post('/manage/clubs/:clubId/events/:eventId/cancel', canManageClub, events.cancel);
 
   return router;
 }

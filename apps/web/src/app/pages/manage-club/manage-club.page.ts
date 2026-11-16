@@ -9,6 +9,7 @@ import {
 } from '@uniconnect/shared';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { ClubEventsComponent } from '../../components/club-events/club-events.component';
 import { ClubMembersComponent } from '../../components/club-members/club-members.component';
 import { ClubPostsComponent } from '../../components/club-posts/club-posts.component';
 
@@ -20,10 +21,10 @@ const dateFormat = new Intl.DateTimeFormat('fr-FR', {
   timeZone: CAMPUS_TIMEZONE,
 });
 
-/** « Gérer mon club » — US08 : demandes d'adhésion ; US09 : membres ; US10 : annonces du club. */
+/** « Gérer mon club » — US08 : demandes d'adhésion ; US09 : membres ; US10 : annonces ; US11 : événements du club. */
 @Component({
   selector: 'app-manage-club-page',
-  imports: [ClubMembersComponent, ClubPostsComponent],
+  imports: [ClubEventsComponent, ClubMembersComponent, ClubPostsComponent],
   template: `
     <section class="page">
       <header class="page-head">
@@ -113,6 +114,8 @@ const dateFormat = new Intl.DateTimeFormat('fr-FR', {
         <app-club-members [clubId]="club()!.id" [refresh]="membersRefresh()" />
 
         <app-club-posts [clubId]="club()!.id" />
+
+        <app-club-events [clubId]="club()!.id" />
       } @else if (!clubsError() && clubsLoaded()) {
         <div class="card empty">
           <p>Vous ne gérez aucun club pour le moment.</p>

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  agendaQuerySchema,
   decideMembershipSchema,
   decideReportSchema,
   eventInputSchema,
@@ -128,6 +129,18 @@ describe('eventInputSchema (US11)', () => {
     expect(eventInputSchema.safeParse({ ...valid, capacity: 2.5 }).success).toBe(false);
     expect(eventInputSchema.safeParse({ ...valid, capacity: '30' }).success).toBe(false);
     expect(eventInputSchema.parse({ ...valid, capacity: 1 }).capacity).toBe(1);
+  });
+});
+
+describe('agendaQuerySchema (US05)', () => {
+  it('page 1 par défaut ; le numéro de page vient de l’URL (texte)', () => {
+    expect(agendaQuerySchema.parse({})).toEqual({ page: 1 });
+    expect(agendaQuerySchema.parse({ page: '3' })).toEqual({ page: 3 });
+  });
+  it('refuse une page nulle, négative ou non numérique', () => {
+    for (const page of ['0', '-1', 'abc', '1.5']) {
+      expect(agendaQuerySchema.safeParse({ page }).success).toBe(false);
+    }
   });
 });
 
