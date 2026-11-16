@@ -1,5 +1,6 @@
 import type {
   ClubCategory,
+  EventStatus,
   MembershipRole,
   MembershipStatus,
   ReportReason,
@@ -74,6 +75,29 @@ export interface PostDto {
   /** US22 : masquée par l'administration (seuls les administrateurs la voient encore). */
   isHidden: boolean;
   author: { id: string; firstName: string; lastName: string } | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** US11 : événement organisé par un club (dates en UTC, format ISO 8601). */
+export interface EventDto {
+  id: string;
+  clubId: string;
+  title: string;
+  description: string;
+  location: string;
+  startsAt: string;
+  endsAt: string;
+  registrationDeadline: string;
+  capacity: number;
+  /** Nombre d'inscrits ; places restantes = capacity - registeredCount. */
+  registeredCount: number;
+  /** « annule » : l'événement reste visible avec ce statut. */
+  status: EventStatus;
+  /** US16 : « public » ou « membres » (réservé aux membres du club). */
+  visibility: Visibility;
+  /** US22 : masqué par l'administration (seuls les administrateurs le voient encore). */
+  isHidden: boolean;
   createdAt: string;
   updatedAt: string;
 }

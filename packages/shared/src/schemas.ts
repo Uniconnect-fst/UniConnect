@@ -37,6 +37,39 @@ export const postInputSchema = z.object({
 });
 export type PostInput = z.infer<typeof postInputSchema>;
 
+/** Date et heure au format ISO 8601 avec fuseau (ex. « 2026-12-01T17:00:00Z »), stockée en UTC. */
+const isoDateTime = (message: string) => z.string().datetime({ offset: true, message });
+
+/**
+ * US11 : événement d'un club (création et modification).
+ * Règles : fin après le début, date limite d'inscription au plus tard au début, capacité ≥ 1.
+ */
+export const eventInputSchema = z
+  .object({
+    title: z.string().trim().min(3, 'Titre trop court').max(120, 'Titre trop long'),
+    description: z.string().trim().max(5000, 'Description trop longue').default(''),
+    location: z.string().trim().min(2, 'Lieu obligatoire').max(200, 'Lieu trop long'),
+    startsAt: isoDateTime('Date de début invalide'),
+    endsAt: isoDateTime('Date de fin invalide'),
+    registrationDeadline: isoDateTime("Date limite d'inscription invalide"),
+    capacity: z
+      .number({ message: 'Capacité invalide' })
+      .int('La capacité doit être un nombre entier')
+      .min(1, 'La capacité doit être au moins 1')
+      .max(100000, 'Capacité trop grande'),
+    /** US16 : « membres » = réservé aux membres du club. */
+    visibility: z.enum(VISIBILITIES).default('public'),
+  })
+  .refine((e) => Date.parse(e.endsAt) > Date.parse(e.startsAt), {
+    message: 'La fin doit être après le début',
+    path: ['endsAt'],
+  })
+  .refine((e) => Date.parse(e.registrationDeadline) <= Date.parse(e.startsAt), {
+    message: "La date limite d'inscription doit précéder le début",
+    path: ['registrationDeadline'],
+  });
+export type EventInput = z.infer<typeof eventInputSchema>;
+
 /** US21 : signalement d'un contenu (motif + commentaire, obligatoire pour « autre »). */
 export const reportInputSchema = z
   .object({
