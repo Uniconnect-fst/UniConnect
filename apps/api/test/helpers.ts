@@ -48,6 +48,8 @@ export interface StoredMembership {
 /** Table memberships partagée par les faux dépôts, comme en base. */
 export class MembershipStore {
   rows: StoredMembership[] = [];
+  /** Branché sur FakeClubs par `setup()` : un club désactivé n'est plus géré (US22). */
+  isClubActive: (clubId: string) => boolean = () => true;
 
   add(row: Omit<StoredMembership, 'id'>): StoredMembership {
     const stored = { id: crypto.randomUUID(), ...row };
@@ -58,7 +60,8 @@ export class MembershipStore {
   managedClubIds(userId: string): string[] {
     return this.rows
       .filter((r) => r.userId === userId && r.status === 'accepte' && r.role === 'responsable')
-      .map((r) => r.clubId);
+      .map((r) => r.clubId)
+      .filter((clubId) => this.isClubActive(clubId));
   }
 }
 
@@ -295,15 +298,17 @@ export class FakePosts implements PostRepository {
     this.posts.push(post);
     return post;
   }
-  async update(clubId: string, postId: string, input: PostInput) {
-    const post = this.posts.find((p) => p.id === postId && p.clubId === clubId);
+  async update(clubId: string, postId: string, input: PostInput, { includeHidden = false } = {}) {
+    const post = this.posts.find((p) => p.id === postId && p.clubId === clubId && (includeHidden || !p.isHidden));
     if (!post) return 'not_found' as const;
     Object.assign(post, input, { updatedAt: this.now() });
     return post;
   }
-  async delete(clubId: string, postId: string) {
+  async delete(clubId: string, postId: string, { includeHidden = false } = {}) {
     const before = this.posts.length;
-    this.posts = this.posts.filter((p) => !(p.id === postId && p.clubId === clubId));
+    this.posts = this.posts.filter(
+      (p) => !(p.id === postId && p.clubId === clubId && (includeHidden || !p.isHidden)),
+    );
     return this.posts.length < before;
   }
 }
@@ -409,6 +414,7 @@ export function setup(profiles: Record<string, Partial<Identity>> = {}, adminEma
   const store = new MembershipStore();
   const users = new FakeUsers(store);
   const clubs = new FakeClubs(store);
+  store.isClubActive = (clubId) => clubs.clubs.find((c) => c.id === clubId)?.isActive ?? true;
   const memberships = new FakeMemberships(store, users);
   const members = new FakeMembers(store, users);
   const posts = new FakePosts(users);

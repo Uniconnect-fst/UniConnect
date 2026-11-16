@@ -34,6 +34,15 @@ Web (`apps/web/src/app`):
 - `pages/<area>/` - one routed page per file, with its `.spec.ts` next to it.
 - `components/<name>/` - reusable components used inside pages.
 
+## Ready to plug into other stories
+
+These pieces already exist; the pages that use them come with other stories.
+
+- **Club page (US04)** - load a club's posts with `GET /api/clubs/:clubId/posts`. It works for visitors who are not signed in and already applies US16 (members-only posts) and US22 (hidden posts, deactivated clubs → 404 except for admins).
+- **Report button (US21)** - place `<app-report-button targetType="post" [targetId]="post.id" />` next to each post, event (`"event"`) and club (`"club"`). Show it only to signed-in users.
+- **Events (US05, US11)** - when listing events, filter out `is_hidden = true` unless the viewer is an administrator, and apply `canSeeContent(visibility, viewer)` from `@uniconnect/shared` for members-only events.
+- **Club list and club page (US03, US04)** - hide clubs with `is_active = false` unless the viewer is an administrator (the admin deactivates a club from a report).
+
 ## No AI attribution - strict rule
 
 Nothing that ends up on GitHub may mention an AI assistant, its vendor or its model, by any name. All work is attributed to the human author only.

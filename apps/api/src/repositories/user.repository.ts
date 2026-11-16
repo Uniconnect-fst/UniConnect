@@ -20,10 +20,12 @@ export class SupabaseUserRepository implements UserRepository {
   private async toUser(row: UserRow): Promise<CurrentUser> {
     const { data, error } = await this.db
       .from('memberships')
-      .select('club_id')
+      // US22 : un club désactivé par l'administration ne compte plus parmi les clubs gérés.
+      .select('club_id,club:clubs!inner(is_active)')
       .eq('user_id', row.id)
       .eq('role', 'responsable')
-      .eq('status', 'accepte');
+      .eq('status', 'accepte')
+      .eq('club.is_active', true);
     if (error) throw error;
     return {
       id: row.id,

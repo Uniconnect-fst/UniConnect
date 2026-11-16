@@ -78,3 +78,31 @@ describe('US16 - une annonce « membres » est invisible des non-membres', () =>
     expect((await request(app).get(clubPosts('pas-un-uuid')).set(auth('nour'))).status).toBe(400);
   });
 });
+
+describe('US10/US16 - visiteurs non connectés', () => {
+  it('un visiteur voit les annonces publiques, pas celles réservées aux membres', async () => {
+    const { app, robotique } = await withPosts();
+    const res = await request(app).get(clubPosts(robotique.id));
+    expect(res.status).toBe(200);
+    expect(titles(res)).toEqual(['Portes ouvertes']);
+  });
+
+  it('un compte suspendu est traité comme un visiteur', async () => {
+    const { app, robotique, user } = await withPosts();
+    user('sami').status = 'suspendu';
+    const res = await request(app).get(clubPosts(robotique.id)).set(auth('sami'));
+    expect(res.status).toBe(200);
+    expect(titles(res)).toEqual(['Portes ouvertes']);
+  });
+
+  it('404 si le club n’existe pas', async () => {
+    const { app } = await withPosts();
+    expect((await request(app).get(clubPosts(crypto.randomUUID()))).status).toBe(404);
+  });
+
+  it('les autres routes exigent toujours une connexion', async () => {
+    const { app, manageUrl } = await withPosts();
+    expect((await request(app).get(manageUrl)).status).toBe(401);
+    expect((await request(app).get('/api/me')).status).toBe(401);
+  });
+});

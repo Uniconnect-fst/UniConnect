@@ -22,12 +22,12 @@ export function postController({ posts }: Pick<Services, 'posts'>) {
     const { clubId } = clubIdOf(req);
     const postId = postIdOf(req);
     const input = postInputSchema.parse(req.body);
-    res.json({ post: await posts.update(clubId, postId, input) });
+    res.json({ post: await posts.update(clubId, postId, input, req.user!) });
   };
 
   const remove: RequestHandler = async (req, res) => {
     const { clubId } = clubIdOf(req);
-    await posts.delete(clubId, postIdOf(req));
+    await posts.delete(clubId, postIdOf(req), req.user!);
     res.status(204).end();
   };
 

@@ -96,10 +96,15 @@ export interface PostRepository {
    */
   listByClub(clubId: string, options?: { includeHidden?: boolean }): Promise<PostDto[]>;
   create(clubId: string, authorId: string, input: PostInput): Promise<PostDto>;
-  /** 'not_found' si l'annonce n'existe pas dans ce club. */
-  update(clubId: string, postId: string, input: PostInput): Promise<PostDto | 'not_found'>;
-  /** false si l'annonce n'existe pas dans ce club. */
-  delete(clubId: string, postId: string): Promise<boolean>;
+  /** 'not_found' si l'annonce n'existe pas dans ce club (ou est masquée, sauf `includeHidden`). */
+  update(
+    clubId: string,
+    postId: string,
+    input: PostInput,
+    options?: { includeHidden?: boolean },
+  ): Promise<PostDto | 'not_found'>;
+  /** false si l'annonce n'existe pas dans ce club (ou est masquée, sauf `includeHidden`). */
+  delete(clubId: string, postId: string, options?: { includeHidden?: boolean }): Promise<boolean>;
 }
 
 export interface ReportRepository {

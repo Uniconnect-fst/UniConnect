@@ -64,8 +64,13 @@ export class SupabasePostRepository implements PostRepository {
     return toPost(data as unknown as PostRow);
   }
 
-  async update(clubId: string, postId: string, input: PostInput): Promise<PostDto | 'not_found'> {
-    const { data, error } = await this.db
+  async update(
+    clubId: string,
+    postId: string,
+    input: PostInput,
+    { includeHidden = false } = {},
+  ): Promise<PostDto | 'not_found'> {
+    let query = this.db
       .from('posts')
       .update({
         title: input.title,
@@ -75,20 +80,17 @@ export class SupabasePostRepository implements PostRepository {
         updated_at: new Date().toISOString(),
       })
       .eq('id', postId)
-      .eq('club_id', clubId)
-      .select(POST_COLUMNS)
-      .maybeSingle();
+      .eq('club_id', clubId);
+    if (!includeHidden) query = query.eq('is_hidden', false);
+    const { data, error } = await query.select(POST_COLUMNS).maybeSingle();
     if (error) throw error;
     return data ? toPost(data as unknown as PostRow) : 'not_found';
   }
 
-  async delete(clubId: string, postId: string): Promise<boolean> {
-    const { data, error } = await this.db
-      .from('posts')
-      .delete()
-      .eq('id', postId)
-      .eq('club_id', clubId)
-      .select('id');
+  async delete(clubId: string, postId: string, { includeHidden = false } = {}): Promise<boolean> {
+    let query = this.db.from('posts').delete().eq('id', postId).eq('club_id', clubId);
+    if (!includeHidden) query = query.eq('is_hidden', false);
+    const { data, error } = await query.select('id');
     if (error) throw error;
     return (data ?? []).length > 0;
   }

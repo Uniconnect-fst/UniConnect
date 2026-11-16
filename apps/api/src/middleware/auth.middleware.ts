@@ -11,6 +11,14 @@ export function requireUser(users: UserService): RequestHandler {
   };
 }
 
+/** Routes publiques : `req.user` est renseigné si la requête est authentifiée, sinon la requête continue en visiteur. */
+export function optionalUser(users: UserService): RequestHandler {
+  return async (req, _res, next) => {
+    req.user = (await users.authenticateOptional(req)) ?? undefined;
+    next();
+  };
+}
+
 /** Refuse (403) toute action non autorisée, selon les règles partagées `can()`. */
 export function requirePermission(action: Action, resourceOf?: (req: Request) => Resource): RequestHandler {
   return (req, _res, next) => {

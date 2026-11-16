@@ -204,3 +204,42 @@ describe('US22 - chaque décision enregistre son auteur et sa date', () => {
     expect((await decide(app, 'pas-un-id', 'masquer')).status).toBe(400);
   });
 });
+
+describe('US22 - une annonce masquée échappe à ses responsables', () => {
+  it('le responsable ne peut plus la modifier ni la supprimer (404) ; l’administrateur si', async () => {
+    const { app, club, post, posts, report } = await withReports();
+    await decide(app, (await report('sami', 'post', post.id)).id, 'masquer');
+    const url = `/api/manage/clubs/${club.id}/posts/${post.id}`;
+    const body = { title: 'Promo corrigée', content: 'Rien à vendre.' };
+
+    expect((await request(app).put(url).set(auth('rania')).send(body)).status).toBe(404);
+    expect((await request(app).delete(url).set(auth('rania'))).status).toBe(404);
+    expect(posts.posts[0]!.title).toBe('Grande promo');
+
+    expect((await request(app).put(url).set(auth('root')).send(body)).status).toBe(200);
+    expect((await request(app).delete(url).set(auth('root'))).status).toBe(204);
+  });
+});
+
+describe('US22 - un club masqué est désactivé', () => {
+  it('ses responsables ne le gèrent plus ; ses annonces ne sont visibles que des administrateurs', async () => {
+    const { app, club, report } = await withReports();
+    await decide(app, (await report('sami', 'club', club.id)).id, 'masquer');
+
+    const me = await request(app).get('/api/me').set(auth('rania'));
+    expect(me.body.user.managedClubIds).toEqual([]);
+    expect((await request(app).get('/api/manage/clubs').set(auth('rania'))).status).toBe(403);
+    expect((await request(app).get(`/api/manage/clubs/${club.id}/posts`).set(auth('rania'))).status).toBe(403);
+
+    const posts = (who?: string) => {
+      const req = request(app).get(`/api/clubs/${club.id}/posts`);
+      return who ? req.set(auth(who)) : req;
+    };
+    expect((await posts()).status).toBe(404);
+    expect((await posts('sami')).status).toBe(404);
+    expect((await posts('rania')).status).toBe(404);
+    const asAdmin = await posts('root');
+    expect(asAdmin.status).toBe(200);
+    expect(asAdmin.body.posts).toHaveLength(1);
+  });
+});

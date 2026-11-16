@@ -29,6 +29,17 @@ export class UserService {
     return user;
   }
 
+  /** Comme `authenticate`, mais null pour un visiteur ; un compte suspendu est traité en visiteur. */
+  async authenticateOptional(req: Request): Promise<CurrentUser | null> {
+    if (!(await this.deps.identity.getClerkId(req))) return null;
+    try {
+      return await this.authenticate(req);
+    } catch (e) {
+      if (e instanceof HttpError && e.code === 'ACCOUNT_SUSPENDED') return null;
+      throw e;
+    }
+  }
+
   /** US17 : étudiants actifs pouvant être désignés responsables. */
   searchStudents(query: string): Promise<StudentSummary[]> {
     return this.deps.users.searchStudents(query);

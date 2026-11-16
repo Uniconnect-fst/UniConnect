@@ -3,7 +3,7 @@ import express, { type Express, type RequestHandler } from 'express';
 import helmet from 'helmet';
 import { requireUser } from './middleware/auth.middleware.js';
 import { errorHandler, notFound } from './middleware/error.middleware.js';
-import { apiRoutes } from './routes/index.js';
+import { apiRoutes, publicRoutes } from './routes/index.js';
 import { createServices } from './services/index.js';
 import type { Deps } from './types/domain.js';
 
@@ -29,7 +29,8 @@ export function createApp(options: AppOptions, deps: Deps): Express {
     res.json({ status: 'ok' });
   });
 
-  app.use('/api', ...(options.preAuth ?? []), requireUser(services.users), apiRoutes(services));
+  // Routes publiques (visiteurs acceptés) d'abord, puis tout le reste exige une connexion.
+  app.use('/api', ...(options.preAuth ?? []), publicRoutes(services), requireUser(services.users), apiRoutes(services));
 
   app.use(notFound);
   app.use(errorHandler);

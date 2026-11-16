@@ -6,9 +6,14 @@ import { manageRoutes } from './manage.routes.js';
 import { meRoutes } from './me.routes.js';
 import { reportRoutes } from './report.routes.js';
 
+/** Routes ouvertes aux visiteurs non connectés (l'utilisateur est lu s'il est connecté). */
+export function publicRoutes(services: Services): Router {
+  return clubRoutes(services);
+}
+
 /** Toutes les routes authentifiées, montées sous `/api`. */
 export function apiRoutes(services: Services): Router {
   const router = Router();
-  router.use(meRoutes(), clubRoutes(services), reportRoutes(services), adminRoutes(services), manageRoutes(services));
+  router.use(meRoutes(), reportRoutes(services), adminRoutes(services), manageRoutes(services));
   return router;
 }
