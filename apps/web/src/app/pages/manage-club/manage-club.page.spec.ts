@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import type { ClubDto, MembershipRequestDto } from '@uniconnect/shared';
-import { environment } from '../../environments/environment';
+import { environment } from '../../../environments/environment';
 import { ManageClubPage } from './manage-club.page';
 
 describe('ManageClubPage (US08)', () => {

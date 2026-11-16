@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { USER_ROLE_LABELS, can, type Action } from '@uniconnect/shared';
-import { AuthService } from './core/auth.service';
+import { AuthService } from './core/services/auth.service';
 
 @Component({
   imports: [RouterOutlet, RouterLink, RouterLinkActive],

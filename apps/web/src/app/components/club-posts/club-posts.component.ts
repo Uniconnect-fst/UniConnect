@@ -15,7 +15,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { CAMPUS_TIMEZONE, postInputSchema, type ApiErrorBody, type PostDto } from '@uniconnect/shared';
 import { firstValueFrom } from 'rxjs';
-import { environment } from '../../environments/environment';
+import { environment } from '../../../environments/environment';
 
 const dateFormat = new Intl.DateTimeFormat('fr-FR', {
   dateStyle: 'long',

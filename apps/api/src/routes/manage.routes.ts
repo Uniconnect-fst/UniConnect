@@ -1,0 +1,30 @@
+import { Router } from 'express';
+import { clubController } from '../controllers/club.controller.js';
+import { membershipController } from '../controllers/membership.controller.js';
+import { postController } from '../controllers/post.controller.js';
+import { clubIdOf } from '../lib/params.js';
+import { requirePermission } from '../middleware/auth.middleware.js';
+import type { Services } from '../services/index.js';
+
+/** Espace « Gérer mon club » : actions réservées aux responsables du club et aux administrateurs. */
+export function manageRoutes(services: Services): Router {
+  const router = Router();
+  const clubs = clubController(services);
+  const memberships = membershipController(services);
+  const posts = postController(services);
+  const canManageClub = requirePermission('club:manage', clubIdOf);
+
+  router.get('/manage/clubs', requirePermission('nav:gerer-club'), clubs.listManaged);
+
+  // US08 : demandes d'adhésion
+  router.get('/manage/clubs/:clubId/requests', canManageClub, memberships.listPending);
+  router.post('/manage/clubs/:clubId/requests/:requestId/decision', canManageClub, memberships.decide);
+
+  // US10 : annonces
+  router.get('/manage/clubs/:clubId/posts', canManageClub, posts.list);
+  router.post('/manage/clubs/:clubId/posts', canManageClub, posts.create);
+  router.put('/manage/clubs/:clubId/posts/:postId', canManageClub, posts.update);
+  router.delete('/manage/clubs/:clubId/posts/:postId', canManageClub, posts.remove);
+
+  return router;
+}

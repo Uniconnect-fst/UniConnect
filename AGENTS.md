@@ -17,6 +17,23 @@ Requires Node >= 22.22.3 (see `.nvmrc`); the Angular CLI refuses older Node 22 r
 
 Commands, run from the repo root: `npm run dev`, `npm run build`, `npm run test`, `npm run typecheck`.
 
+## Code layout
+
+API (`apps/api/src`), one file per resource in each layer:
+
+- `routes/` - URL + permission (`requirePermission`) → controller. `routes/index.ts` mounts them all.
+- `controllers/` - read the request (zod schemas from `@uniconnect/shared`), call a service, send the response. No business rules.
+- `services/` - business rules; throw `HttpError` (404, 409, 422…). `services/index.ts` builds them from `Deps`.
+- `repositories/` - Supabase access only, behind the interfaces in `types/domain.ts` (tests use in-memory fakes in `test/helpers.ts`).
+- `middleware/` - authentication, permissions, error handling.
+- `lib/` - Supabase client, Clerk identity, `HttpError`, URL param helpers. `config/` - environment variables.
+
+Web (`apps/web/src/app`):
+
+- `core/services`, `core/guards`, `core/interceptors` - app-wide singletons (auth).
+- `pages/<area>/` - one routed page per file, with its `.spec.ts` next to it.
+- `components/<name>/` - reusable components used inside pages.
+
 ## No AI attribution - strict rule
 
 Nothing that ends up on GitHub may mention an AI assistant, its vendor or its model, by any name. All work is attributed to the human author only.

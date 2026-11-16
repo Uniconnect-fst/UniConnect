@@ -1,0 +1,35 @@
+import { postInputSchema } from '@uniconnect/shared';
+import type { RequestHandler } from 'express';
+import { clubIdOf, uuidParam } from '../lib/params.js';
+import type { Services } from '../services/index.js';
+
+const postIdOf = (req: Parameters<RequestHandler>[0]) => uuidParam(req, 'postId', 'Annonce invalide');
+
+/** US10 : annonces d'un club (espace « Gérer mon club »). */
+export function postController({ posts }: Pick<Services, 'posts'>) {
+  const list: RequestHandler = async (req, res) => {
+    const { clubId } = clubIdOf(req);
+    res.json({ posts: await posts.listByClub(clubId) });
+  };
+
+  const create: RequestHandler = async (req, res) => {
+    const { clubId } = clubIdOf(req);
+    const input = postInputSchema.parse(req.body);
+    res.status(201).json({ post: await posts.create(clubId, req.user!.id, input) });
+  };
+
+  const update: RequestHandler = async (req, res) => {
+    const { clubId } = clubIdOf(req);
+    const postId = postIdOf(req);
+    const input = postInputSchema.parse(req.body);
+    res.json({ post: await posts.update(clubId, postId, input) });
+  };
+
+  const remove: RequestHandler = async (req, res) => {
+    const { clubId } = clubIdOf(req);
+    await posts.delete(clubId, postIdOf(req));
+    res.status(204).end();
+  };
+
+  return { list, create, update, remove };
+}

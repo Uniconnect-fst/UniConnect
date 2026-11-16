@@ -8,8 +8,8 @@ import {
   type MembershipRequestDto,
 } from '@uniconnect/shared';
 import { firstValueFrom } from 'rxjs';
-import { environment } from '../../environments/environment';
-import { ClubPostsComponent } from './club-posts.component';
+import { environment } from '../../../environments/environment';
+import { ClubPostsComponent } from '../../components/club-posts/club-posts.component';
 
 type Decision = 'accepte' | 'refuse';
 

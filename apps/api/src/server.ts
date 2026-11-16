@@ -1,6 +1,6 @@
 import { clerkMiddleware } from '@clerk/express';
 import { createApp } from './app.js';
-import { clerkIdentityProvider } from './auth/clerk.js';
+import { clerkIdentityProvider } from './lib/clerk.js';
 import { loadEnv } from './config/env.js';
 import { createSupabase } from './lib/supabase.js';
 import {
@@ -8,7 +8,7 @@ import {
   SupabaseMembershipRepository,
   SupabasePostRepository,
   SupabaseUserRepository,
-} from './repositories/supabase.js';
+} from './repositories/index.js';
 
 const env = loadEnv();
 const db = createSupabase(env);

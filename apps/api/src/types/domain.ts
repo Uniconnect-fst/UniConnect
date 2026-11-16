@@ -8,9 +8,9 @@ import type {
   StudentSummary,
   UserRole,
 } from '@uniconnect/shared';
+import type { Request } from 'express';
 
 export type MembershipDecision = DecideMembershipInput['decision'];
-import type { Request } from 'express';
 
 /** Identite telle que connue de Clerk. */
 export interface Identity {
@@ -76,6 +76,7 @@ export interface PostRepository {
   delete(clubId: string, postId: string): Promise<boolean>;
 }
 
+/** Dépendances externes injectées dans l'application (réelles en production, factices en test). */
 export interface Deps {
   identity: IdentityProvider;
   users: UserRepository;

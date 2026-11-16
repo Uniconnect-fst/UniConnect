@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { AuthService } from './core/auth.service';
+import { AuthService } from './core/services/auth.service';
 import { App } from './app';
 
 describe('App', () => {

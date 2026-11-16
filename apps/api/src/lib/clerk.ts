@@ -1,5 +1,5 @@
 import { clerkClient, getAuth } from '@clerk/express';
-import type { IdentityProvider } from '../domain.js';
+import type { IdentityProvider } from '../types/domain.js';
 
 export const clerkIdentityProvider: IdentityProvider = {
   async getClerkId(req) {

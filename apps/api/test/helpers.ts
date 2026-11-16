@@ -17,7 +17,7 @@ import type {
   NewClub,
   PostRepository,
   UserRepository,
-} from '../src/domain.js';
+} from '../src/types/domain.js';
 
 export class FakeUsers implements UserRepository {
   users: (CurrentUser & { clerkId: string })[] = [];

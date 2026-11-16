@@ -6,7 +6,7 @@ import { frFR } from '@clerk/localizations';
 import { ui } from '@clerk/ui';
 import type { ApiErrorBody, CurrentUser } from '@uniconnect/shared';
 import { firstValueFrom } from 'rxjs';
-import { environment } from '../../environments/environment';
+import { environment } from '../../../environments/environment';
 
 const BLOCKING_MESSAGES: Record<string, string> = {
   ACCOUNT_SUSPENDED: 'Votre compte est suspendu. Contactez l’administration.',

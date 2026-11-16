@@ -1,7 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { can, type Action } from '@uniconnect/shared';
-import { AuthService } from '../core/auth.service';
+import { AuthService } from '../../core/services/auth.service';
 
 /** Provisoire : la page d'accueil complète (US06) est portée par Abidi. */
 @Component({

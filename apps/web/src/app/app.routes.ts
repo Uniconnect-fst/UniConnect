@@ -1,11 +1,11 @@
 import { Routes } from '@angular/router';
-import { permissionGuard } from './core/guards';
-import { AdminNewClubPage } from './pages/admin-new-club.page';
-import { HomePage } from './pages/home.page';
-import { ManageClubPage } from './pages/manage-club.page';
-import { PlaceholderPage } from './pages/placeholder.page';
-import { SignInPage } from './pages/sign-in.page';
-import { SignUpPage } from './pages/sign-up.page';
+import { permissionGuard } from './core/guards/auth.guards';
+import { AdminNewClubPage } from './pages/admin/admin-new-club.page';
+import { HomePage } from './pages/home/home.page';
+import { ManageClubPage } from './pages/manage-club/manage-club.page';
+import { PlaceholderPage } from './pages/placeholder/placeholder.page';
+import { SignInPage } from './pages/auth/sign-in.page';
+import { SignUpPage } from './pages/auth/sign-up.page';
 
 export const routes: Routes = [
   { path: '', component: HomePage },

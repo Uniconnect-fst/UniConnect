@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import type { PostDto } from '@uniconnect/shared';
 import { vi } from 'vitest';
-import { environment } from '../../environments/environment';
+import { environment } from '../../../environments/environment';
 import { ClubPostsComponent } from './club-posts.component';
 
 describe('ClubPostsComponent (US10)', () => {

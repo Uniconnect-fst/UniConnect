@@ -11,7 +11,7 @@ import {
   type StudentSummary,
 } from '@uniconnect/shared';
 import { firstValueFrom } from 'rxjs';
-import { environment } from '../../environments/environment';
+import { environment } from '../../../environments/environment';
 
 /** US17 : création d'un club et désignation de son responsable parmi les étudiants. */
 @Component({
