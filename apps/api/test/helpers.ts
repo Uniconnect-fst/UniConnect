@@ -7,6 +7,9 @@ import type {
   MembershipStatus,
   PostDto,
   PostInput,
+  ReportDto,
+  ReportInput,
+  ReportTargetType,
   StudentSummary,
   UserRole,
 } from '@uniconnect/shared';
@@ -21,6 +24,7 @@ import type {
   MembershipRepository,
   NewClub,
   PostRepository,
+  ReportRepository,
   UserRepository,
 } from '../src/types/domain.js';
 
@@ -293,6 +297,32 @@ export class FakePosts implements PostRepository {
   }
 }
 
+export class FakeReports implements ReportRepository {
+  reports: (ReportDto & { reporterId: string })[] = [];
+  /** Événements existants (le module événements arrive avec US11). */
+  eventIds = new Set<string>();
+  constructor(
+    private readonly clubs: FakeClubs,
+    private readonly posts: FakePosts,
+  ) {}
+
+  async targetExists(type: ReportTargetType, id: string) {
+    if (type === 'club') return this.clubs.clubs.some((c) => c.id === id);
+    if (type === 'post') return this.posts.posts.some((p) => p.id === id);
+    return this.eventIds.has(id);
+  }
+  async create(reporterId: string, input: ReportInput) {
+    const taken = this.reports.some(
+      (r) => r.reporterId === reporterId && r.targetType === input.targetType && r.targetId === input.targetId,
+    );
+    if (taken) return 'duplicate' as const;
+    const report = { id: crypto.randomUUID(), reporterId, ...input, status: 'ouvert' as const, createdAt: new Date().toISOString() };
+    this.reports.push(report);
+    const { reporterId: _, ...dto } = report;
+    return dto;
+  }
+}
+
 /** Jeton de test : `Bearer <clerkId>` ; profils Clerk declares via `profiles`. */
 export function setup(profiles: Record<string, Partial<Identity>> = {}, adminEmails: string[] = []) {
   const store = new MembershipStore();
@@ -301,6 +331,7 @@ export function setup(profiles: Record<string, Partial<Identity>> = {}, adminEma
   const memberships = new FakeMemberships(store, users);
   const members = new FakeMembers(store, users);
   const posts = new FakePosts(users);
+  const reports = new FakeReports(clubs, posts);
   const deps: Deps = {
     identity: {
       async getClerkId(req) {
@@ -323,6 +354,7 @@ export function setup(profiles: Record<string, Partial<Identity>> = {}, adminEma
     memberships,
     members,
     posts,
+    reports,
     adminEmails: new Set(adminEmails),
   };
   return {
@@ -333,5 +365,6 @@ export function setup(profiles: Record<string, Partial<Identity>> = {}, adminEma
     memberships,
     members,
     posts,
+    reports,
   };
 }

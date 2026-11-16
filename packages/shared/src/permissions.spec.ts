@@ -54,3 +54,13 @@ describe('canSeeContent() - US16', () => {
     expect(canSeeContent('membres', viewer({ isClubMember: true, status: 'suspendu' }))).toBe(false);
   });
 });
+
+describe('report:create - US21', () => {
+  it('tout utilisateur connecté et actif peut signaler, quel que soit son rôle', () => {
+    for (const role of ['etudiant', 'enseignant', 'administrateur'] as const) {
+      expect(can(actor({ role }), 'report:create')).toBe(true);
+    }
+    expect(can(null, 'report:create')).toBe(false);
+    expect(can(actor({ status: 'suspendu' }), 'report:create')).toBe(false);
+  });
+});

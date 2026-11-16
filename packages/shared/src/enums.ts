@@ -17,6 +17,17 @@ export type EventStatus = (typeof EVENT_STATUSES)[number];
 export const VISIBILITIES = ['public', 'membres'] as const;
 export type Visibility = (typeof VISIBILITIES)[number];
 
+/** US21 : contenus signalables et motifs de signalement. */
+export const REPORT_TARGET_TYPES = ['post', 'event', 'club'] as const;
+export type ReportTargetType = (typeof REPORT_TARGET_TYPES)[number];
+
+export const REPORT_REASONS = ['spam', 'contenu_inapproprie', 'harcelement', 'fausse_information', 'autre'] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];
+
+/** US22 : traitement d'un signalement par un administrateur. */
+export const REPORT_STATUSES = ['ouvert', 'traite', 'rejete'] as const;
+export type ReportStatus = (typeof REPORT_STATUSES)[number];
+
 export const CLUB_CATEGORIES = ['sport', 'tech', 'arts', 'culture', 'social', 'science', 'autre'] as const;
 export type ClubCategory = (typeof CLUB_CATEGORIES)[number];
 

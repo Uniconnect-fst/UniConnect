@@ -1,4 +1,14 @@
-import type { ClubCategory, MembershipRole, MembershipStatus, UserRole, UserStatus, Visibility } from './enums.js';
+import type {
+  ClubCategory,
+  MembershipRole,
+  MembershipStatus,
+  ReportReason,
+  ReportStatus,
+  ReportTargetType,
+  UserRole,
+  UserStatus,
+  Visibility,
+} from './enums.js';
 
 /** Utilisateur courant tel que renvoye par GET /api/me. */
 export interface CurrentUser {
@@ -63,6 +73,17 @@ export interface PostDto {
   author: { id: string; firstName: string; lastName: string } | null;
   createdAt: string;
   updatedAt: string;
+}
+
+/** US21 : signalement déposé par un utilisateur. */
+export interface ReportDto {
+  id: string;
+  targetType: ReportTargetType;
+  targetId: string;
+  reason: ReportReason;
+  comment: string | null;
+  status: ReportStatus;
+  createdAt: string;
 }
 
 /** Corps d'erreur uniforme de l'API. */

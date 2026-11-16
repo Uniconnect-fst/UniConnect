@@ -7,6 +7,9 @@ import type {
   MembershipRole,
   PostDto,
   PostInput,
+  ReportDto,
+  ReportInput,
+  ReportTargetType,
   StudentSummary,
   UserRole,
 } from '@uniconnect/shared';
@@ -91,6 +94,13 @@ export interface PostRepository {
   delete(clubId: string, postId: string): Promise<boolean>;
 }
 
+export interface ReportRepository {
+  /** US21 : l'annonce, l'événement ou le club signalé existe-t-il ? */
+  targetExists(type: ReportTargetType, id: string): Promise<boolean>;
+  /** 'duplicate' si cet utilisateur a déjà signalé ce contenu. */
+  create(reporterId: string, input: ReportInput): Promise<ReportDto | 'duplicate'>;
+}
+
 /** Dépendances externes injectées dans l'application (réelles en production, factices en test). */
 export interface Deps {
   identity: IdentityProvider;
@@ -99,6 +109,7 @@ export interface Deps {
   memberships: MembershipRepository;
   members: MemberRepository;
   posts: PostRepository;
+  reports: ReportRepository;
   /** E-mails promus administrateur a leur premiere connexion (amorcage). */
   adminEmails: ReadonlySet<string>;
 }

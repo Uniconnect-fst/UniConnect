@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CLUB_CATEGORIES, VISIBILITIES } from './enums.js';
+import { CLUB_CATEGORIES, REPORT_REASONS, REPORT_TARGET_TYPES, VISIBILITIES } from './enums.js';
 
 export const createClubSchema = z.object({
   name: z.string().trim().min(2, 'Nom trop court').max(80, 'Nom trop long'),
@@ -36,6 +36,25 @@ export const postInputSchema = z.object({
   visibility: z.enum(VISIBILITIES).default('public'),
 });
 export type PostInput = z.infer<typeof postInputSchema>;
+
+/** US21 : signalement d'un contenu (motif + commentaire, obligatoire pour « autre »). */
+export const reportInputSchema = z
+  .object({
+    targetType: z.enum(REPORT_TARGET_TYPES),
+    targetId: z.string().uuid('Contenu invalide'),
+    reason: z.enum(REPORT_REASONS, { message: 'Choisissez un motif' }),
+    comment: z
+      .string()
+      .trim()
+      .max(1000, 'Commentaire trop long (1000 caractères maximum)')
+      .nullish()
+      .transform((v) => (v ? v : null)),
+  })
+  .refine((r) => r.reason !== 'autre' || r.comment !== null, {
+    message: 'Précisez le motif dans le commentaire',
+    path: ['comment'],
+  });
+export type ReportInput = z.infer<typeof reportInputSchema>;
 
 /** "Club Robotique" -> "club-robotique" (accents retires, URL lisible). */
 export function slugify(value: string): string {

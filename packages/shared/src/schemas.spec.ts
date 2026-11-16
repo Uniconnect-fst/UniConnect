@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decideMembershipSchema, postInputSchema } from './schemas.js';
+import { decideMembershipSchema, postInputSchema, reportInputSchema } from './schemas.js';
 
 describe('postInputSchema (US10)', () => {
   it('titre et contenu obligatoires, espaces retirés', () => {
@@ -58,5 +58,23 @@ describe('createClubSchema', () => {
     expect(createClubSchema.safeParse({ ...valid, category: 'xxx' }).success).toBe(false);
     expect(createClubSchema.safeParse({ ...valid, name: 'a' }).success).toBe(false);
     expect(createClubSchema.safeParse({ ...valid, responsableId: 'abc' }).success).toBe(false);
+  });
+});
+describe('reportInputSchema (US21)', () => {
+  const base = { targetType: 'post', targetId: '6f1c2a3b-4d5e-4f60-8a71-92b3c4d5e6f7' };
+  it('motifs : spam, contenu inapproprié, harcèlement, fausse information, autre', () => {
+    for (const reason of ['spam', 'contenu_inapproprie', 'harcelement', 'fausse_information']) {
+      expect(reportInputSchema.parse({ ...base, reason })).toMatchObject({ reason, comment: null });
+    }
+    expect(reportInputSchema.safeParse({ ...base, reason: 'pas-un-motif' }).success).toBe(false);
+  });
+  it('commentaire facultatif, mais obligatoire pour « autre »', () => {
+    expect(reportInputSchema.parse({ ...base, reason: 'spam', comment: '  Pub  ' }).comment).toBe('Pub');
+    expect(reportInputSchema.safeParse({ ...base, reason: 'autre', comment: '   ' }).success).toBe(false);
+    expect(reportInputSchema.parse({ ...base, reason: 'autre', comment: 'Doublon' }).comment).toBe('Doublon');
+  });
+  it('cible : annonce, événement ou club, identifiée par un uuid', () => {
+    expect(reportInputSchema.safeParse({ ...base, targetType: 'user', reason: 'spam' }).success).toBe(false);
+    expect(reportInputSchema.safeParse({ ...base, targetId: '12', reason: 'spam' }).success).toBe(false);
   });
 });

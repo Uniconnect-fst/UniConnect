@@ -3,6 +3,7 @@ import { ClubService } from './club.service.js';
 import { MemberService } from './member.service.js';
 import { MembershipService } from './membership.service.js';
 import { PostService } from './post.service.js';
+import { ReportService } from './report.service.js';
 import { UserService } from './user.service.js';
 
 export interface Services {
@@ -11,6 +12,7 @@ export interface Services {
   memberships: MembershipService;
   members: MemberService;
   posts: PostService;
+  reports: ReportService;
 }
 
 export function createServices(deps: Deps): Services {
@@ -20,5 +22,6 @@ export function createServices(deps: Deps): Services {
     memberships: new MembershipService(deps),
     members: new MemberService(deps),
     posts: new PostService(deps),
+    reports: new ReportService(deps),
   };
 }

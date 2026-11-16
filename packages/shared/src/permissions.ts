@@ -10,7 +10,8 @@ export type Action =
   | 'nav:administration'
   | 'club:create'
   | 'user:search'
-  | 'club:manage';
+  | 'club:manage'
+  | 'report:create';
 
 export interface Actor {
   role: UserRole;
@@ -36,6 +37,9 @@ export function can(actor: Actor | null | undefined, action: Action, resource: R
       return isAdmin;
     case 'club:manage':
       return isAdmin || (resource.clubId !== undefined && actor.managedClubIds.includes(resource.clubId));
+    case 'report:create':
+      // US21 : tout utilisateur connecté (et actif) peut signaler un contenu.
+      return true;
   }
 }
 
