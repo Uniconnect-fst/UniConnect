@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { clubController } from '../controllers/club.controller.js';
+import { memberController } from '../controllers/member.controller.js';
 import { membershipController } from '../controllers/membership.controller.js';
 import { postController } from '../controllers/post.controller.js';
 import { clubIdOf } from '../lib/params.js';
@@ -11,6 +12,7 @@ export function manageRoutes(services: Services): Router {
   const router = Router();
   const clubs = clubController(services);
   const memberships = membershipController(services);
+  const members = memberController(services);
   const posts = postController(services);
   const canManageClub = requirePermission('club:manage', clubIdOf);
 
@@ -19,6 +21,11 @@ export function manageRoutes(services: Services): Router {
   // US08 : demandes d'adhésion
   router.get('/manage/clubs/:clubId/requests', canManageClub, memberships.listPending);
   router.post('/manage/clubs/:clubId/requests/:requestId/decision', canManageClub, memberships.decide);
+
+  // US09 : membres
+  router.get('/manage/clubs/:clubId/members', canManageClub, members.list);
+  router.post('/manage/clubs/:clubId/members/:memberId/promote', canManageClub, members.promote);
+  router.delete('/manage/clubs/:clubId/members/:memberId', canManageClub, members.remove);
 
   // US10 : annonces
   router.get('/manage/clubs/:clubId/posts', canManageClub, posts.list);

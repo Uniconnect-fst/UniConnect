@@ -5,6 +5,7 @@ import { loadEnv } from './config/env.js';
 import { createSupabase } from './lib/supabase.js';
 import {
   SupabaseClubRepository,
+  SupabaseMemberRepository,
   SupabaseMembershipRepository,
   SupabasePostRepository,
   SupabaseUserRepository,
@@ -20,6 +21,7 @@ const app = createApp(
     users: new SupabaseUserRepository(db),
     clubs: new SupabaseClubRepository(db),
     memberships: new SupabaseMembershipRepository(db),
+    members: new SupabaseMemberRepository(db),
     posts: new SupabasePostRepository(db),
     adminEmails: new Set(env.ADMIN_EMAILS),
   },

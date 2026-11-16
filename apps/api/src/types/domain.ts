@@ -1,8 +1,10 @@
 import type {
   ClubDto,
+  ClubMemberDto,
   CurrentUser,
   DecideMembershipInput,
   MembershipRequestDto,
+  MembershipRole,
   PostDto,
   PostInput,
   StudentSummary,
@@ -66,6 +68,17 @@ export interface MembershipRepository {
   ): Promise<MembershipRequestDto | 'not_found' | 'already_decided'>;
 }
 
+export interface MemberRepository {
+  /** US09 : membres acceptés d'un club, responsables d'abord puis par nom. */
+  listByClub(clubId: string): Promise<ClubMemberDto[]>;
+  /** Membre accepté de ce club, ou null. */
+  find(clubId: string, memberId: string): Promise<ClubMemberDto | null>;
+  setRole(clubId: string, memberId: string, role: MembershipRole): Promise<ClubMemberDto | null>;
+  /** false si le membre n'existe pas (ou plus) dans ce club. */
+  remove(clubId: string, memberId: string): Promise<boolean>;
+  countResponsables(clubId: string): Promise<number>;
+}
+
 export interface PostRepository {
   /** US10 : annonces non masquées d'un club, de la plus récente à la plus ancienne. */
   listByClub(clubId: string): Promise<PostDto[]>;
@@ -82,6 +95,7 @@ export interface Deps {
   users: UserRepository;
   clubs: ClubRepository;
   memberships: MembershipRepository;
+  members: MemberRepository;
   posts: PostRepository;
   /** E-mails promus administrateur a leur premiere connexion (amorcage). */
   adminEmails: ReadonlySet<string>;

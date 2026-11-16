@@ -96,6 +96,16 @@ h2 { font-size: 1.15rem; margin: 0; }
 .request-message { margin: 0; padding: 0.5rem 0.75rem; border-left: 3px solid var(--accent); background: var(--page); border-radius: 0 0.4rem 0.4rem 0; white-space: pre-line; overflow-wrap: anywhere; }
 .requests .none { color: var(--muted); text-align: center; padding: 1.5rem 0; }
 
+/* Membres du club (US09) */
+.members { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.member { display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 0.6rem 1rem; padding: 1rem; border: 1px solid var(--border); border-radius: 0.6rem; }
+.member .actions { grid-column: 1 / -1; }
+.member-who { display: grid; line-height: 1.35; min-width: 0; overflow-wrap: anywhere; }
+.member-who small { color: var(--muted); }
+.role { font-size: 0.75rem; font-weight: 600; padding: 0.1rem 0.55rem; border-radius: 999px; background: var(--page); border: 1px solid var(--border); color: var(--muted); }
+.role.responsable { background: var(--accent-soft); border-color: transparent; color: var(--accent-dark); }
+.members .none { color: var(--muted); text-align: center; padding: 1.5rem 0; }
+
 /* Annonces du club (US10) */
 h3 { font-size: 1rem; margin: 0; }
 .post-form { padding: 1rem; border: 1px dashed var(--border); border-radius: 0.6rem; background: var(--page); }

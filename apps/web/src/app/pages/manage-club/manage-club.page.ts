@@ -9,6 +9,7 @@ import {
 } from '@uniconnect/shared';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { ClubMembersComponent } from '../../components/club-members/club-members.component';
 import { ClubPostsComponent } from '../../components/club-posts/club-posts.component';
 
 type Decision = 'accepte' | 'refuse';
@@ -19,10 +20,10 @@ const dateFormat = new Intl.DateTimeFormat('fr-FR', {
   timeZone: CAMPUS_TIMEZONE,
 });
 
-/** « Gérer mon club » — US08 : demandes d'adhésion ; US10 : annonces du club. */
+/** « Gérer mon club » — US08 : demandes d'adhésion ; US09 : membres ; US10 : annonces du club. */
 @Component({
   selector: 'app-manage-club-page',
-  imports: [ClubPostsComponent],
+  imports: [ClubMembersComponent, ClubPostsComponent],
   template: `
     <section class="page">
       <header class="page-head">
@@ -109,6 +110,8 @@ const dateFormat = new Intl.DateTimeFormat('fr-FR', {
           }
         </section>
 
+        <app-club-members [clubId]="club()!.id" [refresh]="membersRefresh()" />
+
         <app-club-posts [clubId]="club()!.id" />
       } @else if (!clubsError() && clubsLoaded()) {
         <div class="card empty">
@@ -133,6 +136,8 @@ export class ManageClubPage {
   protected readonly requestsError = signal<string | null>(null);
   protected readonly busyId = signal<string | null>(null);
   protected readonly notice = signal<{ kind: 'success' | 'error'; text: string } | null>(null);
+  /** US09 : la liste des membres se recharge après chaque demande acceptée. */
+  protected readonly membersRefresh = signal(0);
 
   private lastLoad = 0;
 
@@ -196,6 +201,7 @@ export class ManageClubPage {
         this.http.post(`${environment.apiUrl}/manage/clubs/${clubId}/requests/${r.id}/decision`, { decision }),
       );
       this.requests.update((list) => list.filter((x) => x.id !== r.id));
+      if (decision === 'accepte') this.membersRefresh.update((n) => n + 1);
       this.notice.set({
         kind: 'success',
         text:

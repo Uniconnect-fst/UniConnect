@@ -1,4 +1,4 @@
-import type { ClubCategory, MembershipStatus, UserRole, UserStatus } from './enums.js';
+import type { ClubCategory, MembershipRole, MembershipStatus, UserRole, UserStatus } from './enums.js';
 
 /** Utilisateur courant tel que renvoye par GET /api/me. */
 export interface CurrentUser {
@@ -38,6 +38,16 @@ export interface MembershipRequestDto {
   message: string | null;
   createdAt: string;
   decidedAt: string | null;
+  student: StudentSummary & { filiere: string | null; niveau: string | null };
+}
+
+/** US09 : membre accepté d'un club (`id` = identifiant de l'adhésion). */
+export interface ClubMemberDto {
+  id: string;
+  clubId: string;
+  role: MembershipRole;
+  /** Date d'acceptation (ou de création pour les responsables désignés à la création du club). */
+  joinedAt: string;
   student: StudentSummary & { filiere: string | null; niveau: string | null };
 }
 

@@ -79,6 +79,8 @@ describe('ManageClubPage (US08)', () => {
     await settle();
     expect(text()).toContain('Sami Trabelsi est maintenant membre du club.');
     expect(text()).toContain('Aucune demande en attente');
+    // US09 : la liste des membres est chargée puis rechargée pour afficher le nouveau membre.
+    expect(http.match(`${environment.apiUrl}/manage/clubs/${club.id}/members`)).toHaveLength(2);
   });
 
   it('refuser envoie la décision « refuse »', async () => {
