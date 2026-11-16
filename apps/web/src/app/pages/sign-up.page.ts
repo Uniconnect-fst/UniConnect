@@ -1,30 +1,35 @@
-﻿import { AfterViewInit, Component, ElementRef, OnDestroy, inject, viewChild } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { AfterViewInit, Component, ElementRef, OnDestroy, inject, viewChild } from '@angular/core';
+import { Router } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 
 @Component({
   selector: 'app-sign-up-page',
-  imports: [RouterLink],
   template: `
     <section class="auth">
       <div #host></div>
-      <p>Deja un compte ? <a routerLink="/connexion">Se connecter</a></p>
     </section>
   `,
 })
 export class SignUpPage implements AfterViewInit, OnDestroy {
   private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
   private readonly host = viewChild.required<ElementRef<HTMLDivElement>>('host');
+  private mounted = false;
 
   ngAfterViewInit(): void {
+    if (this.auth.isAuthenticated()) {
+      void this.router.navigateByUrl('/');
+      return;
+    }
     this.auth.clerk.mountSignUp(this.host().nativeElement, {
       routing: 'hash',
       signInUrl: '/connexion',
       forceRedirectUrl: '/',
     });
+    this.mounted = true;
   }
 
   ngOnDestroy(): void {
-    this.auth.clerk.unmountSignUp(this.host().nativeElement);
+    if (this.mounted) this.auth.clerk.unmountSignUp(this.host().nativeElement);
   }
 }

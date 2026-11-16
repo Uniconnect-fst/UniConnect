@@ -16,7 +16,7 @@ export function requireUser(deps: Deps): RequestHandler {
     if (!user) {
       const identity = await deps.identity.fetchProfile(clerkId);
       if (!identity.emailVerified) {
-        throw new HttpError(403, 'Adresse e-mail non verifiee', 'EMAIL_NOT_VERIFIED');
+        throw new HttpError(403, 'Adresse e-mail non vérifiée', 'EMAIL_NOT_VERIFIED');
       }
       const role = deps.adminEmails.has(identity.email.toLowerCase()) ? 'administrateur' : 'etudiant';
       user = await deps.users.create(identity, role);
@@ -33,7 +33,7 @@ export function requireUser(deps: Deps): RequestHandler {
 export function requirePermission(action: Action, resourceOf?: (req: Express.Request) => Resource): RequestHandler {
   return (req, _res, next) => {
     if (!can(req.user, action, resourceOf?.(req))) {
-      throw new HttpError(403, 'Action non autorisee', 'FORBIDDEN');
+      throw new HttpError(403, 'Action non autorisée', 'FORBIDDEN');
     }
     next();
   };

@@ -1,10 +1,20 @@
 import { Component, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 
-/** Page reservee a une US portee par un autre membre de l'equipe. */
+/** Page réservée à une US portée par un autre membre de l'équipe. */
 @Component({
   selector: 'app-placeholder-page',
-  template: `<h2>{{ title }}</h2><p>A venir ({{ story }}).</p>`,
+  template: `
+    <section class="page">
+      <header class="page-head">
+        <h1>{{ title }}</h1>
+      </header>
+      <div class="card empty">
+        <p>Cette page arrive bientôt.</p>
+        <p class="muted">Prévue dans : {{ story }}</p>
+      </div>
+    </section>
+  `,
 })
 export class PlaceholderPage {
   private readonly data = inject(ActivatedRoute).snapshot.data;

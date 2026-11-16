@@ -19,7 +19,7 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     return;
   }
   if (err instanceof ZodError) {
-    res.status(400).json({ error: { code: 'VALIDATION', message: 'Donnees invalides', details: err.issues } });
+    res.status(400).json({ error: { code: 'VALIDATION', message: 'Données invalides', details: err.issues } });
     return;
   }
   console.error(err);

@@ -24,7 +24,7 @@ export function adminRouter(deps: Deps): Router {
 
     const responsable = await deps.users.findById(input.responsableId);
     if (!responsable || responsable.role !== 'etudiant' || responsable.status !== 'actif') {
-      throw new HttpError(422, 'Le responsable doit etre un etudiant actif', 'INVALID_RESPONSABLE');
+      throw new HttpError(422, 'Le responsable doit être un étudiant actif', 'INVALID_RESPONSABLE');
     }
 
     for (let attempt = 1; attempt <= MAX_SLUG_ATTEMPTS; attempt++) {
@@ -43,7 +43,7 @@ export function adminRouter(deps: Deps): Router {
         return;
       }
     }
-    throw new HttpError(409, "Impossible de generer une URL unique pour ce club", 'SLUG_CONFLICT');
+    throw new HttpError(409, "Impossible de générer une adresse unique pour ce club", 'SLUG_CONFLICT');
   });
 
   return router;

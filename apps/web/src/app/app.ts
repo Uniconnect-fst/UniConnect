@@ -1,10 +1,10 @@
-import { Component, inject } from '@angular/core';
-import { Router, RouterLink, RouterOutlet } from '@angular/router';
-import { can } from '@uniconnect/shared';
+import { Component, computed, inject } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { USER_ROLE_LABELS, can, type Action } from '@uniconnect/shared';
 import { AuthService } from './core/auth.service';
 
 @Component({
-  imports: [RouterOutlet, RouterLink],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive],
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',
@@ -13,8 +13,19 @@ export class App {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
-  /** US02 : liens affiches selon le role (meme regle `can()` que l'API). */
-  protected allowed = (action: Parameters<typeof can>[1]): boolean => can(this.auth.user(), action);
+  /** US02 : liens affichés selon le rôle (même règle `can()` que l'API). */
+  protected allowed = (action: Action): boolean => can(this.auth.user(), action);
+
+  protected readonly displayName = computed(() => {
+    const u = this.auth.user();
+    return u ? `${u.firstName} ${u.lastName}`.trim() || u.email : '';
+  });
+
+  protected readonly roleLabel = computed(() => {
+    const u = this.auth.user();
+    if (!u) return '';
+    return u.managedClubIds.length > 0 ? 'Responsable de club' : USER_ROLE_LABELS[u.role];
+  });
 
   protected async logout(): Promise<void> {
     await this.auth.signOut();

@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, permissionGuard } from './core/guards';
+import { permissionGuard } from './core/guards';
 import { AdminNewClubPage } from './pages/admin-new-club.page';
 import { HomePage } from './pages/home.page';
 import { PlaceholderPage } from './pages/placeholder.page';
@@ -19,7 +19,7 @@ export const routes: Routes = [
   {
     path: 'gerer-mon-club',
     component: PlaceholderPage,
-    data: { title: 'Gerer mon club', story: 'US08, US10, US11' },
+    data: { title: 'Gérer mon club', story: 'US08, US10, US11' },
     canActivate: [permissionGuard('nav:gerer-club')],
   },
   {
@@ -32,5 +32,5 @@ export const routes: Routes = [
     pathMatch: 'full',
     redirectTo: 'administration/clubs/nouveau',
   },
-  { path: '**', redirectTo: '', canActivate: [authGuard] },
+  { path: '**', redirectTo: '' },
 ];

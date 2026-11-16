@@ -3,24 +3,37 @@
     <img src="logo.svg" alt="" width="36" height="36" />
     <span>UniConnect</span>
   </a>
-  <nav>
+
+  <nav aria-label="Navigation principale">
     @if (allowed('nav:mon-espace')) {
-      <a routerLink="/mon-espace">Mon espace</a>
+      <a routerLink="/mon-espace" routerLinkActive="active">Mon espace</a>
     }
     @if (allowed('nav:gerer-club')) {
-      <a routerLink="/gerer-mon-club">Gerer mon club</a>
+      <a routerLink="/gerer-mon-club" routerLinkActive="active">Gérer mon club</a>
     }
     @if (allowed('nav:administration')) {
-      <a routerLink="/administration">Administration</a>
-    }
-    @if (auth.user(); as user) {
-      <span class="who">{{ user.firstName || user.email }}</span>
-      <button type="button" (click)="logout()">Se deconnecter</button>
-    } @else {
-      <a routerLink="/connexion">Se connecter</a>
+      <a routerLink="/administration" routerLinkActive="active">Administration</a>
     }
   </nav>
+
+  <div class="account">
+    @if (auth.user()) {
+      <span class="who">
+        <strong>{{ displayName() }}</strong>
+        <small class="badge">{{ roleLabel() }}</small>
+      </span>
+      <button type="button" class="btn ghost" (click)="logout()">Se déconnecter</button>
+    } @else {
+      <a routerLink="/connexion" class="btn ghost">Se connecter</a>
+      <a routerLink="/inscription" class="btn primary">Créer un compte</a>
+    }
+  </div>
 </header>
+
+@if (auth.serviceDown()) {
+  <p class="banner" role="alert">Le service UniConnect ne répond pas. Réessayez dans un instant.</p>
+}
+
 <main class="shell">
   <router-outlet />
 </main>

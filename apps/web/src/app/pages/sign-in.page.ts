@@ -1,18 +1,16 @@
-﻿import { AfterViewInit, Component, ElementRef, OnDestroy, inject, viewChild } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { AfterViewInit, Component, ElementRef, OnDestroy, inject, viewChild } from '@angular/core';
+import { Router } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 
-/** US01 : composants prefabriques Clerk (e-mail + mot de passe, verification de l'e-mail). */
+/** US01 : composants préfabriqués Clerk (e-mail + mot de passe, vérification de l'e-mail). */
 @Component({
   selector: 'app-sign-in-page',
-  imports: [RouterLink],
   template: `
     <section class="auth">
       @if (auth.blockedReason(); as reason) {
-        <p class="alert" role="alert">{{ reason }}</p>
+        <p class="notice error" role="alert">{{ reason }}</p>
       }
       <div #host></div>
-      <p>Pas encore de compte ? <a routerLink="/inscription">Creer un compte</a></p>
     </section>
   `,
 })
@@ -20,6 +18,7 @@ export class SignInPage implements AfterViewInit, OnDestroy {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly host = viewChild.required<ElementRef<HTMLDivElement>>('host');
+  private mounted = false;
 
   ngAfterViewInit(): void {
     if (this.auth.isAuthenticated()) {
@@ -31,9 +30,10 @@ export class SignInPage implements AfterViewInit, OnDestroy {
       signUpUrl: '/inscription',
       forceRedirectUrl: '/',
     });
+    this.mounted = true;
   }
 
   ngOnDestroy(): void {
-    this.auth.clerk.unmountSignIn(this.host().nativeElement);
+    if (this.mounted) this.auth.clerk.unmountSignIn(this.host().nativeElement);
   }
 }
