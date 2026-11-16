@@ -1,5 +1,17 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  Injector,
+  input,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CAMPUS_TIMEZONE, postInputSchema, type ApiErrorBody, type PostDto } from '@uniconnect/shared';
 import { firstValueFrom } from 'rxjs';
@@ -24,11 +36,12 @@ const dateFormat = new Intl.DateTimeFormat('fr-FR', {
         }
       </div>
 
-      <form class="form post-form" (ngSubmit)="submit()" novalidate>
+      <form #postForm class="form post-form" (ngSubmit)="submit()" novalidate>
         <h3>{{ editing() ? 'Modifier l’annonce' : 'Nouvelle annonce' }}</h3>
         <div class="field">
           <label for="post-title">Titre</label>
           <input
+            #titleInput
             id="post-title"
             name="title"
             maxlength="120"
@@ -126,6 +139,9 @@ const dateFormat = new Intl.DateTimeFormat('fr-FR', {
 })
 export class ClubPostsComponent {
   private readonly http = inject(HttpClient);
+  private readonly injector = inject(Injector);
+  private readonly postForm = viewChild<ElementRef<HTMLFormElement>>('postForm');
+  private readonly titleInput = viewChild<ElementRef<HTMLInputElement>>('titleInput');
   readonly clubId = input.required<string>();
 
   protected readonly posts = signal<PostDto[]>([]);
@@ -185,6 +201,14 @@ export class ClubPostsComponent {
     this.imageUrl.set(p.imageUrl ?? '');
     this.formError.set(null);
     this.notice.set(null);
+    // Le formulaire est en haut de la section : on l'amène à l'écran, sinon « Modifier » semble sans effet.
+    afterNextRender(
+      () => {
+        this.postForm()?.nativeElement.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+        this.titleInput()?.nativeElement.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
   }
 
   protected cancelEdit(): void {

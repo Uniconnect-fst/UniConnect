@@ -119,6 +119,8 @@ describe('ClubPostsComponent (US10)', () => {
     await settle();
     expect(text()).toContain('Modifier l’annonce');
     expect(el.querySelector<HTMLInputElement>('#post-title')!.value).toBe('Réunion de rentrée');
+    // Le formulaire (en haut de la section) reçoit le focus : l'utilisateur voit qu'il est en mode édition.
+    expect(document.activeElement).toBe(el.querySelector('#post-title'));
 
     await type('#post-title', 'Réunion reportée');
     await submit();
