@@ -1,7 +1,7 @@
 import type { AgendaEventDto, EventDto, EventInput, EventStatus, Visibility } from '@uniconnect/shared';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { EventRepository, RegistrationResult, UpcomingEventsQuery } from '../types/domain.js';
-import { UNIQUE_VIOLATION } from './supabase-errors.js';
+import { UNIQUE_VIOLATION } from './rows.js';
 
 /** Le nombre d'inscrits est compté par la base (`event_registrations(count)`). */
 const EVENT_COLUMNS =

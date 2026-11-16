@@ -176,6 +176,19 @@ describe('ClubPostsComponent (US10)', () => {
     expect(text()).toContain('Aucune annonce publiée');
   });
 
+  it('annonce supprimée ailleurs ou masquée (404) : retirée de la liste sans la dire supprimée', async () => {
+    const { http, text, button, settle } = await setup();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    button('Supprimer').click();
+    http
+      .expectOne(`${postsUrl}/${reunion.id}`)
+      .flush({ error: { code: 'NOT_FOUND', message: 'Annonce introuvable' } }, { status: 404, statusText: 'Not Found' });
+    await settle();
+    expect(text()).toContain('Cette annonce n’est plus disponible.');
+    expect(text()).not.toContain('Annonce supprimée.');
+    expect(text()).not.toContain('Réunion de rentrée');
+  });
+
   it('ne supprime rien si la confirmation est annulée', async () => {
     const { http, text, button } = await setup();
     vi.spyOn(window, 'confirm').mockReturnValue(false);

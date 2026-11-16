@@ -45,6 +45,11 @@ describe('App', () => {
     expect(header).toContain('Administration');
     expect(header).not.toContain('Mon espace');
   });
+  it('administrateur qui gère aussi un club : reste affiché Administrateur', () => {
+    const header = render(user('administrateur', ['c1']));
+    expect(header).toContain('Administrateur');
+    expect(header).not.toContain('Responsable de club');
+  });
   it('enseignant : aucun lien réservé en V1', () => {
     const header = render(user('enseignant'));
     expect(header).toContain('Enseignant');

@@ -1,4 +1,4 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Component, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
@@ -6,12 +6,12 @@ import {
   REPORT_REASONS,
   REPORT_TARGET_LABELS,
   reportInputSchema,
-  type ApiErrorBody,
   type ReportReason,
   type ReportTargetType,
 } from '@uniconnect/shared';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { apiErrorMessage, httpStatus } from '../../core/format';
 
 let nextId = 0;
 
@@ -114,11 +114,9 @@ export class ReportButtonComponent {
       await firstValueFrom(this.http.post(`${environment.apiUrl}/reports`, parsed.data));
       this.finish('Merci, votre signalement a été transmis à l’administration.');
     } catch (e) {
-      const err = e as HttpErrorResponse;
-      const body = err.error as ApiErrorBody | undefined;
       // Déjà signalé : le résultat voulu est atteint, on le dit simplement.
-      if (err.status === 409) this.finish(body?.error?.message ?? 'Vous avez déjà signalé ce contenu.');
-      else this.error.set(body?.error?.message ?? 'Le signalement n’a pas pu être envoyé. Réessayez.');
+      if (httpStatus(e) === 409) this.finish(apiErrorMessage(e, 'Vous avez déjà signalé ce contenu.'));
+      else this.error.set(apiErrorMessage(e, 'Le signalement n’a pas pu être envoyé. Réessayez.'));
     } finally {
       this.busy.set(false);
     }

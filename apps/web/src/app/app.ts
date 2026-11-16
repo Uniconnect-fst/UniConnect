@@ -24,7 +24,7 @@ export class App {
   protected readonly roleLabel = computed(() => {
     const u = this.auth.user();
     if (!u) return '';
-    return u.managedClubIds.length > 0 ? 'Responsable de club' : USER_ROLE_LABELS[u.role];
+    return u.role === 'etudiant' && u.managedClubIds.length > 0 ? 'Responsable de club' : USER_ROLE_LABELS[u.role];
   });
 
   protected async logout(): Promise<void> {

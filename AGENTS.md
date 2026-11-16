@@ -31,6 +31,7 @@ API (`apps/api/src`), one file per resource in each layer:
 Web (`apps/web/src/app`):
 
 - `core/services`, `core/guards`, `core/interceptors` - app-wide singletons (auth).
+- `core/format.ts` - shared helpers: dates in the campus time zone, API error messages, filière · niveau.
 - `pages/<area>/` - one routed page per file, with its `.spec.ts` next to it.
 - `components/<name>/` - reusable components used inside pages.
 

@@ -1,11 +1,10 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
-import { CAMPUS_TIMEZONE, MEMBERSHIP_ROLE_LABELS, type ApiErrorBody, type ClubMemberDto } from '@uniconnect/shared';
+import { MEMBERSHIP_ROLE_LABELS, type ClubMemberDto } from '@uniconnect/shared';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { apiErrorMessage, formatDate, studyDetails } from '../../core/format';
 import { AuthService } from '../../core/services/auth.service';
-
-const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: CAMPUS_TIMEZONE });
 
 /** US09 : membres du club (liste, promotion au rôle de responsable, retrait). */
 @Component({
@@ -42,7 +41,7 @@ const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZon
                   }
                 </strong>
                 <small>{{ m.student.email }}</small>
-                @if (studyDetails(m); as details) {
+                @if (studyDetails(m.student); as details) {
                   <small>{{ details }}</small>
                 }
                 <small class="muted">Membre depuis le {{ formatDate(m.joinedAt) }}</small>
@@ -102,13 +101,8 @@ export class ClubMembersComponent {
     return m.student.id === this.auth.user()?.id;
   }
 
-  protected studyDetails(m: ClubMemberDto): string {
-    return [m.student.filiere, m.student.niveau].filter((v) => !!v).join(' · ');
-  }
-
-  protected formatDate(iso: string): string {
-    return dateFormat.format(new Date(iso));
-  }
+  protected readonly studyDetails = studyDetails;
+  protected readonly formatDate = formatDate;
 
   async load(): Promise<void> {
     const load = ++this.lastLoad;
@@ -153,8 +147,7 @@ export class ClubMembersComponent {
     try {
       this.notice.set({ kind: 'success', text: await action() });
     } catch (e) {
-      const body = (e as HttpErrorResponse).error as ApiErrorBody | undefined;
-      this.notice.set({ kind: 'error', text: body?.error?.message ?? 'L’action n’a pas pu être enregistrée.' });
+      this.notice.set({ kind: 'error', text: apiErrorMessage(e, 'L’action n’a pas pu être enregistrée.') });
     } finally {
       this.busyId.set(null);
       void this.load();
