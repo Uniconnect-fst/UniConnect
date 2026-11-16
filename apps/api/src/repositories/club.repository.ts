@@ -1,21 +1,29 @@
 import type { ClubDto } from '@uniconnect/shared';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ClubRepository, NewClub } from '../types/domain.js';
-import { UNIQUE_VIOLATION } from './supabase-errors.js';
+import { UNIQUE_VIOLATION } from './rows.js';
 
 const CLUB_COLUMNS = 'id,slug,name,description,category,is_official,is_active';
 
-function toClub(row: Record<string, unknown>): ClubDto {
-  return {
-    id: row['id'] as string,
-    slug: row['slug'] as string,
-    name: row['name'] as string,
-    description: row['description'] as string,
-    category: row['category'] as ClubDto['category'],
-    isOfficial: row['is_official'] as boolean,
-    isActive: row['is_active'] as boolean,
-  };
+interface ClubRow {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  category: ClubDto['category'];
+  is_official: boolean;
+  is_active: boolean;
 }
+
+const toClub = (row: ClubRow): ClubDto => ({
+  id: row.id,
+  slug: row.slug,
+  name: row.name,
+  description: row.description,
+  category: row.category,
+  isOfficial: row.is_official,
+  isActive: row.is_active,
+});
 
 export class SupabaseClubRepository implements ClubRepository {
   constructor(private readonly db: SupabaseClient) {}
@@ -34,13 +42,13 @@ export class SupabaseClubRepository implements ClubRepository {
       if (error.code === UNIQUE_VIOLATION) return 'slug_taken';
       throw error;
     }
-    return toClub(data as Record<string, unknown>);
+    return toClub(data as ClubRow);
   }
 
   async findByIds(ids: readonly string[]): Promise<ClubDto[]> {
     if (ids.length === 0) return [];
     const { data, error } = await this.db.from('clubs').select(CLUB_COLUMNS).in('id', [...ids]).order('name');
     if (error) throw error;
-    return (data ?? []).map((row) => toClub(row as Record<string, unknown>));
+    return ((data ?? []) as ClubRow[]).map(toClub);
   }
 }

@@ -13,6 +13,13 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     res.status(400).json({ error: { code: 'VALIDATION', message: 'Données invalides', details: err.issues } });
     return;
   }
+  // Erreurs du lecteur de corps JSON (JSON mal formé, corps trop volumineux…) : erreur du client, pas du serveur.
+  const status = (err as { status?: number }).status;
+  if (status && status >= 400 && status < 500) {
+    const message = status === 413 ? 'Requête trop volumineuse' : 'Requête invalide';
+    res.status(status).json({ error: { code: 'BAD_REQUEST', message } });
+    return;
+  }
   console.error(err);
   res.status(500).json({ error: { code: 'INTERNAL', message: 'Erreur interne du serveur' } });
 };

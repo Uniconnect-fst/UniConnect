@@ -1,4 +1,4 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import {
   afterNextRender,
   Component,
@@ -13,23 +13,10 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import {
-  CAMPUS_TIMEZONE,
-  postInputSchema,
-  VISIBILITIES,
-  VISIBILITY_LABELS,
-  type ApiErrorBody,
-  type PostDto,
-  type Visibility,
-} from '@uniconnect/shared';
+import { postInputSchema, VISIBILITIES, VISIBILITY_LABELS, type PostDto, type Visibility } from '@uniconnect/shared';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
-
-const dateFormat = new Intl.DateTimeFormat('fr-FR', {
-  dateStyle: 'long',
-  timeStyle: 'short',
-  timeZone: CAMPUS_TIMEZONE,
-});
+import { apiErrorMessage, formatDateTime, httpStatus } from '../../core/format';
 
 /** US10 : annonces du club (publier, modifier, supprimer) dans « Gérer mon club ». */
 @Component({
@@ -112,7 +99,7 @@ const dateFormat = new Intl.DateTimeFormat('fr-FR', {
             {{ busy() ? 'Enregistrement…' : editing() ? 'Enregistrer' : 'Publier' }}
           </button>
           @if (editing()) {
-            <button type="button" class="btn ghost" [disabled]="busy()" (click)="cancelEdit()">Annuler</button>
+            <button type="button" class="btn ghost" [disabled]="busy()" (click)="resetForm()">Annuler</button>
           }
         </div>
       </form>
@@ -214,9 +201,7 @@ export class ClubPostsComponent {
     return `${environment.apiUrl}/manage/clubs/${this.clubId()}/posts`;
   }
 
-  protected formatDate(iso: string): string {
-    return dateFormat.format(new Date(iso));
-  }
+  protected readonly formatDate = formatDateTime;
 
   async load(): Promise<void> {
     const load = ++this.lastLoad;
@@ -250,11 +235,7 @@ export class ClubPostsComponent {
     );
   }
 
-  protected cancelEdit(): void {
-    this.resetForm();
-  }
-
-  private resetForm(): void {
+  protected resetForm(): void {
     this.editingId.set(null);
     this.title.set('');
     this.content.set('');
@@ -291,10 +272,8 @@ export class ClubPostsComponent {
       }
       this.resetForm();
     } catch (e) {
-      const err = e as HttpErrorResponse;
-      const body = err.error as ApiErrorBody | undefined;
-      this.formError.set(body?.error?.message ?? 'L’annonce n’a pas pu être enregistrée.');
-      if (err.status === 404) {
+      this.formError.set(apiErrorMessage(e, 'L’annonce n’a pas pu être enregistrée.'));
+      if (httpStatus(e) === 404) {
         this.resetForm();
         void this.load();
       }
@@ -313,11 +292,10 @@ export class ClubPostsComponent {
       if (this.editingId() === p.id) this.resetForm();
       this.notice.set({ kind: 'success', text: 'Annonce supprimée.' });
     } catch (e) {
-      const err = e as HttpErrorResponse;
-      if (err.status === 404) {
-        // Déjà supprimée ailleurs : le résultat voulu est atteint.
+      if (httpStatus(e) === 404) {
+        // Supprimée ailleurs ou masquée par l'administration : elle n'est plus gérable ici.
         this.posts.update((list) => list.filter((x) => x.id !== p.id));
-        this.notice.set({ kind: 'success', text: 'Annonce supprimée.' });
+        this.notice.set({ kind: 'error', text: 'Cette annonce n’est plus disponible.' });
       } else {
         this.notice.set({ kind: 'error', text: 'L’annonce n’a pas pu être supprimée.' });
       }

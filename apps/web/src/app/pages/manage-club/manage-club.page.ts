@@ -1,24 +1,13 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
-import {
-  CAMPUS_TIMEZONE,
-  CLUB_CATEGORY_LABELS,
-  type ApiErrorBody,
-  type ClubDto,
-  type MembershipRequestDto,
-} from '@uniconnect/shared';
+import { CLUB_CATEGORY_LABELS, type ClubDto, type MembershipRequestDto } from '@uniconnect/shared';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ClubMembersComponent } from '../../components/club-members/club-members.component';
 import { ClubPostsComponent } from '../../components/club-posts/club-posts.component';
+import { apiErrorMessage, formatDateTime, httpStatus, studyDetails } from '../../core/format';
 
 type Decision = 'accepte' | 'refuse';
-
-const dateFormat = new Intl.DateTimeFormat('fr-FR', {
-  dateStyle: 'long',
-  timeStyle: 'short',
-  timeZone: CAMPUS_TIMEZONE,
-});
 
 /** « Gérer mon club » — US08 : demandes d'adhésion ; US09 : membres ; US10 : annonces du club. */
 @Component({
@@ -74,7 +63,7 @@ const dateFormat = new Intl.DateTimeFormat('fr-FR', {
                   <div class="request-who">
                     <strong>{{ r.student.firstName }} {{ r.student.lastName }}</strong>
                     <small>{{ r.student.email }}</small>
-                    @if (studyDetails(r); as details) {
+                    @if (studyDetails(r.student); as details) {
                       <small>{{ details }}</small>
                     }
                     <small class="muted">Demande envoyée le {{ formatDate(r.createdAt) }}</small>
@@ -145,14 +134,8 @@ export class ManageClubPage {
     void this.loadClubs();
   }
 
-  /** « Informatique · L2 » (filière et niveau, renseignés via US24). */
-  protected studyDetails(r: MembershipRequestDto): string {
-    return [r.student.filiere, r.student.niveau].filter((v) => !!v).join(' · ');
-  }
-
-  protected formatDate(iso: string): string {
-    return dateFormat.format(new Date(iso));
-  }
+  protected readonly studyDetails = studyDetails;
+  protected readonly formatDate = formatDateTime;
 
   protected selectClub(id: string): void {
     this.clubId.set(id);
@@ -202,19 +185,12 @@ export class ManageClubPage {
       );
       this.requests.update((list) => list.filter((x) => x.id !== r.id));
       if (decision === 'accepte') this.membersRefresh.update((n) => n + 1);
-      this.notice.set({
-        kind: 'success',
-        text:
-          decision === 'accepte'
-            ? `${name} est maintenant membre du club.`
-            : `La demande de ${name} a été refusée.`,
-      });
+      const text = decision === 'accepte' ? `${name} est maintenant membre du club.` : `La demande de ${name} a été refusée.`;
+      this.notice.set({ kind: 'success', text });
     } catch (e) {
-      const err = e as HttpErrorResponse;
-      const body = err.error as ApiErrorBody | undefined;
-      this.notice.set({ kind: 'error', text: body?.error?.message ?? 'La décision n’a pas pu être enregistrée.' });
+      this.notice.set({ kind: 'error', text: apiErrorMessage(e, 'La décision n’a pas pu être enregistrée.') });
       // Demande déjà traitée (par un autre responsable) ou disparue : on rafraîchit la liste.
-      if (err.status === 409 || err.status === 404) void this.loadRequests();
+      if ([404, 409].includes(httpStatus(e))) void this.loadRequests();
     } finally {
       this.busyId.set(null);
     }

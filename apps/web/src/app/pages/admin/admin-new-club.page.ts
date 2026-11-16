@@ -1,17 +1,17 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   CLUB_CATEGORIES,
   CLUB_CATEGORY_LABELS,
   slugify,
-  type ApiErrorBody,
   type ClubCategory,
   type ClubDto,
   type StudentSummary,
 } from '@uniconnect/shared';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { apiErrorMessage } from '../../core/format';
 import { AdminNavComponent } from './admin-nav.component';
 
 /** US17 : création d'un club et désignation de son responsable parmi les étudiants. */
@@ -210,8 +210,7 @@ export class AdminNewClubPage {
       this.query.set('');
       void this.loadStudents('');
     } catch (e) {
-      const body = (e as HttpErrorResponse).error as ApiErrorBody | undefined;
-      this.error.set(body?.error?.message ?? 'Le club n’a pas pu être créé. Réessayez.');
+      this.error.set(apiErrorMessage(e, 'Le club n’a pas pu être créé. Réessayez.'));
     } finally {
       this.busy.set(false);
     }

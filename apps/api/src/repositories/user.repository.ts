@@ -1,7 +1,7 @@
 import type { CurrentUser, StudentSummary, UserRole, UserStatus } from '@uniconnect/shared';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Identity, UserRepository } from '../types/domain.js';
-import { UNIQUE_VIOLATION } from './supabase-errors.js';
+import { UNIQUE_VIOLATION } from './rows.js';
 
 interface UserRow {
   id: string;

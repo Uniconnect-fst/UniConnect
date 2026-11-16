@@ -50,3 +50,14 @@ describe('US01 - comptes', () => {
     expect(res.body.user.role).toBe('administrateur');
   });
 });
+describe('Erreurs de requête', () => {
+  it('un JSON mal formé renvoie 400, pas 500', async () => {
+    const { app } = setup();
+    const res = await request(app)
+      .post('/api/reports')
+      .set({ Authorization: 'Bearer alice', 'Content-Type': 'application/json' })
+      .send('{ pas du json');
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('BAD_REQUEST');
+  });
+});

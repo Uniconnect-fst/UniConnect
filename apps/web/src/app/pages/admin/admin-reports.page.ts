@@ -1,19 +1,17 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import {
   REPORT_DECISION_LABELS,
   REPORT_REASON_LABELS,
   REPORT_TARGET_TYPE_LABELS,
-  type ApiErrorBody,
   type ReportDecision,
   type ReportDecisionResultDto,
   type ReportQueueItemDto,
 } from '@uniconnect/shared';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { apiErrorMessage, formatDateTime, httpStatus } from '../../core/format';
 import { AdminNavComponent } from './admin-nav.component';
-
-const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeStyle: 'short' });
 
 /** US22 : file des signalements ouverts et décisions de l'administration. */
 @Component({
@@ -124,9 +122,7 @@ export class AdminReportsPage {
     void this.load();
   }
 
-  protected formatDate(iso: string): string {
-    return dateFormat.format(new Date(iso));
-  }
+  protected readonly formatDate = formatDateTime;
 
   async load(): Promise<void> {
     this.loading.set(true);
@@ -135,7 +131,7 @@ export class AdminReportsPage {
       this.reports.set(res.reports);
       this.error.set(null);
     } catch (e) {
-      this.error.set(messageOf(e, 'Impossible de charger les signalements.'));
+      this.error.set(apiErrorMessage(e, 'Impossible de charger les signalements.'));
     } finally {
       this.loading.set(false);
     }
@@ -163,8 +159,8 @@ export class AdminReportsPage {
       this.notice.set(noticeFor(decision, closed.size));
     } catch (e) {
       // Déjà traité ailleurs : on recharge la file pour l'aligner, puis on explique pourquoi.
-      if ((e as HttpErrorResponse).status === 409) await this.load();
-      this.error.set(messageOf(e, 'La décision n’a pas pu être enregistrée. Réessayez.'));
+      if (httpStatus(e) === 409) await this.load();
+      this.error.set(apiErrorMessage(e, 'La décision n’a pas pu être enregistrée. Réessayez.'));
     } finally {
       this.busy.set(false);
     }
@@ -178,9 +174,4 @@ function noticeFor(decision: ReportDecision, closed: number): string {
     suspendre: 'L’auteur a été suspendu et son contenu masqué.',
   }[decision];
   return closed > 1 ? `${what} ${closed} signalements de ce contenu ont été clos.` : what;
-}
-
-function messageOf(e: unknown, fallback: string): string {
-  const body = (e as HttpErrorResponse).error as ApiErrorBody | undefined;
-  return body?.error?.message ?? fallback;
 }
