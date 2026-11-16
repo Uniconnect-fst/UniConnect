@@ -8,7 +8,7 @@
     "apps/*"
   ],
   "engines": {
-    "node": ">=22"
+    "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
   },
   "scripts": {
     "dev": "npm run build -w @uniconnect/shared && concurrently -k -n shared,api,web -c magenta,blue,green \"npm run dev -w @uniconnect/shared\" \"npm run dev -w @uniconnect/api\" \"npm run start -w @uniconnect/web\"",

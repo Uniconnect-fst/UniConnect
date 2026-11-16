@@ -13,7 +13,7 @@ supabase/        migrations SQL
 
 ## Demarrage (equipe)
 
-Prerequis : Node >= 22 (`.nvmrc`), git.
+Prerequis : Node >= 22.22.3 (`.nvmrc`), git. Angular CLI 22 refuse de demarrer avec une version plus ancienne de Node 22 (`node -v` pour verifier). Mise a jour sous Windows : `winget upgrade --id OpenJS.NodeJS.22`, puis rouvrir le terminal.
 
 1. `git clone` puis `npm install`
 2. Copier `.env.example` en `.env` et remplir (cles demandees a Khairouni : Supabase + Clerk dev)
