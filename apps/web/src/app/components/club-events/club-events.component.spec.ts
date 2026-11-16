@@ -224,4 +224,26 @@ describe('ClubEventsComponent (US11)', () => {
     button('Annuler l’événement').click();
     http.expectNone(`${eventsUrl}/${atelier.id}/cancel`);
   });
+
+  it('US14 : déplie et replie la liste des inscrits, aussi pour un événement annulé', async () => {
+    const { http, text, button, settle } = await setup([{ ...atelier, status: 'annule' }]);
+    button('Voir les inscrits').click();
+    await settle();
+    http.expectOne(`${eventsUrl}/${atelier.id}/registrations`).flush({
+      event: { ...atelier, status: 'annule', registeredCount: 1 },
+      registrations: [
+        {
+          id: 'r1',
+          registeredAt: '2026-11-12T09:00:00Z',
+          student: { id: 'u1', email: 'lina@fst.utm.tn', firstName: 'Lina', lastName: 'Ben Ali' },
+        },
+      ],
+    });
+    await settle();
+    expect(text()).toContain('lina@fst.utm.tn');
+
+    button('Masquer les inscrits').click();
+    await settle();
+    expect(text()).not.toContain('lina@fst.utm.tn');
+  });
 });

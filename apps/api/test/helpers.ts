@@ -5,6 +5,7 @@ import type {
   CurrentUser,
   EventDto,
   EventInput,
+  EventRegistrationDto,
   MembershipRequestDto,
   MembershipRole,
   MembershipStatus,
@@ -22,12 +23,14 @@ import type {
 } from '@uniconnect/shared';
 import { createApp } from '../src/app.js';
 import { compareMembers } from '../src/repositories/member.repository.js';
+import { compareRegistrations } from '../src/repositories/registration.repository.js';
 import type {
   ClubRepository,
   Deps,
   EventRepository,
   Identity,
   MemberRepository,
+  RegistrationRepository,
   MembershipDecision,
   MembershipRepository,
   NewClub,
@@ -501,6 +504,29 @@ export class FakeReports implements ReportRepository {
   }
 }
 
+/** US14 : les inscriptions elles-mêmes viennent de US12 (autre branche) ; `add` les simule. */
+export class FakeRegistrations implements RegistrationRepository {
+  registrations: (EventRegistrationDto & { eventId: string })[] = [];
+  constructor(private readonly events: FakeEvents) {}
+
+  add(eventId: string, user: StoredUser) {
+    this.registrations.push({
+      id: crypto.randomUUID(),
+      eventId,
+      registeredAt: new Date().toISOString(),
+      student: { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName },
+    });
+    this.events.setRegisteredCount(eventId, this.registrations.filter((r) => r.eventId === eventId).length);
+  }
+
+  async listByEvent(eventId: string) {
+    return this.registrations
+      .filter((r) => r.eventId === eventId)
+      .map(({ eventId: _, ...r }) => r)
+      .sort(compareRegistrations);
+  }
+}
+
 /** Jeton de test : `Bearer <clerkId>` ; profils Clerk declares via `profiles`. */
 export function setup(profiles: Record<string, Partial<Identity>> = {}, adminEmails: string[] = []) {
   const store = new MembershipStore();
@@ -511,6 +537,7 @@ export function setup(profiles: Record<string, Partial<Identity>> = {}, adminEma
   const members = new FakeMembers(store, users);
   const posts = new FakePosts(users);
   const events = new FakeEvents(clubs);
+  const registrations = new FakeRegistrations(events);
   const reports = new FakeReports(clubs, posts, users);
   const deps: Deps = {
     identity: {
@@ -535,6 +562,7 @@ export function setup(profiles: Record<string, Partial<Identity>> = {}, adminEma
     members,
     posts,
     events,
+    registrations,
     reports,
     adminEmails: new Set(adminEmails),
   };
@@ -547,6 +575,7 @@ export function setup(profiles: Record<string, Partial<Identity>> = {}, adminEma
     members,
     posts,
     events,
+    registrations,
     reports,
   };
 }

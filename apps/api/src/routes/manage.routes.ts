@@ -4,6 +4,7 @@ import { eventController } from '../controllers/event.controller.js';
 import { memberController } from '../controllers/member.controller.js';
 import { membershipController } from '../controllers/membership.controller.js';
 import { postController } from '../controllers/post.controller.js';
+import { registrationController } from '../controllers/registration.controller.js';
 import { clubIdOf } from '../lib/params.js';
 import { requirePermission } from '../middleware/auth.middleware.js';
 import type { Services } from '../services/index.js';
@@ -16,6 +17,7 @@ export function manageRoutes(services: Services): Router {
   const members = memberController(services);
   const posts = postController(services);
   const events = eventController(services);
+  const registrations = registrationController(services);
   const canManageClub = requirePermission('club:manage', clubIdOf);
 
   router.get('/manage/clubs', requirePermission('nav:gerer-club'), clubs.listManaged);
@@ -40,6 +42,9 @@ export function manageRoutes(services: Services): Router {
   router.post('/manage/clubs/:clubId/events', canManageClub, events.create);
   router.put('/manage/clubs/:clubId/events/:eventId', canManageClub, events.update);
   router.post('/manage/clubs/:clubId/events/:eventId/cancel', canManageClub, events.cancel);
+
+  // US14 : inscrits d'un événement
+  router.get('/manage/clubs/:clubId/events/:eventId/registrations', canManageClub, registrations.list);
 
   return router;
 }

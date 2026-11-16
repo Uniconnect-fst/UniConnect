@@ -102,6 +102,20 @@ export interface EventDto {
   updatedAt: string;
 }
 
+/** US14 : inscription d'un étudiant à un événement. */
+export interface EventRegistrationDto {
+  id: string;
+  registeredAt: string;
+  student: StudentSummary;
+}
+
+/** US14 : inscrits d'un événement (nombre total = `event.registeredCount`, sur `event.capacity`). */
+export interface EventRegistrationsDto {
+  event: EventDto;
+  /** Par ordre alphabétique (nom, prénom). */
+  registrations: EventRegistrationDto[];
+}
+
 /** US05 : événement de l'agenda public, avec son club organisateur. */
 export interface AgendaEventDto extends EventDto {
   club: { id: string; slug: string; name: string };

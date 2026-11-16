@@ -5,6 +5,7 @@ import type {
   CurrentUser,
   DecideMembershipInput,
   EventDto,
+  EventRegistrationDto,
   EventInput,
   MembershipRequestDto,
   MembershipRole,
@@ -145,6 +146,11 @@ export interface UpcomingEventsQuery {
   memberClubIds: readonly string[] | 'all';
 }
 
+export interface RegistrationRepository {
+  /** US14 : inscrits de l'événement, par ordre alphabétique (nom, prénom). */
+  listByEvent(eventId: string): Promise<EventRegistrationDto[]>;
+}
+
 export interface ReportRepository {
   /** US21 : l'annonce, l'événement ou le club signalé existe-t-il ? */
   targetExists(type: ReportTargetType, id: string): Promise<boolean>;
@@ -169,6 +175,7 @@ export interface Deps {
   members: MemberRepository;
   posts: PostRepository;
   events: EventRepository;
+  registrations: RegistrationRepository;
   reports: ReportRepository;
   /** E-mails promus administrateur a leur premiere connexion (amorcage). */
   adminEmails: ReadonlySet<string>;
