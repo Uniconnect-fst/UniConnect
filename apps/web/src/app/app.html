@@ -1,5 +1,8 @@
 <header class="topbar">
-  <a routerLink="/" class="brand">UniConnect</a>
+  <a routerLink="/" class="brand" aria-label="UniConnect - accueil">
+    <img src="logo.svg" alt="" width="36" height="36" />
+    <span>UniConnect</span>
+  </a>
   <nav>
     @if (allowed('nav:mon-espace')) {
       <a routerLink="/mon-espace">Mon espace</a>
