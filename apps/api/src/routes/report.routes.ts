@@ -3,7 +3,7 @@ import { reportController } from '../controllers/report.controller.js';
 import { requirePermission } from '../middleware/auth.middleware.js';
 import type { Services } from '../services/index.js';
 
-/** Signalements (US21 ; traitement par l'administration : US22). */
+/** Signalements (US21 ; traitement par l'administration : US22, voir admin.routes). */
 export function reportRoutes(services: Services): Router {
   const router = Router();
   const reports = reportController(services);

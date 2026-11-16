@@ -4,7 +4,7 @@ import type { PostRepository } from '../types/domain.js';
 
 /** L'auteur est joint par author_id (peut etre null si son compte a ete supprime). */
 const POST_COLUMNS =
-  'id,club_id,title,content,image_url,visibility,created_at,updated_at,author:users!author_id(id,first_name,last_name)';
+  'id,club_id,title,content,image_url,visibility,is_hidden,created_at,updated_at,author:users!author_id(id,first_name,last_name)';
 
 interface PostRow {
   id: string;
@@ -13,6 +13,7 @@ interface PostRow {
   content: string;
   image_url: string | null;
   visibility: Visibility;
+  is_hidden: boolean;
   created_at: string;
   updated_at: string;
   author: { id: string; first_name: string; last_name: string } | null;
@@ -26,6 +27,7 @@ function toPost(row: PostRow): PostDto {
     content: row.content,
     imageUrl: row.image_url,
     visibility: row.visibility,
+    isHidden: row.is_hidden,
     author: row.author
       ? { id: row.author.id, firstName: row.author.first_name, lastName: row.author.last_name }
       : null,
@@ -37,13 +39,10 @@ function toPost(row: PostRow): PostDto {
 export class SupabasePostRepository implements PostRepository {
   constructor(private readonly db: SupabaseClient) {}
 
-  async listByClub(clubId: string): Promise<PostDto[]> {
-    const { data, error } = await this.db
-      .from('posts')
-      .select(POST_COLUMNS)
-      .eq('club_id', clubId)
-      .eq('is_hidden', false)
-      .order('created_at', { ascending: false });
+  async listByClub(clubId: string, { includeHidden = false } = {}): Promise<PostDto[]> {
+    let query = this.db.from('posts').select(POST_COLUMNS).eq('club_id', clubId);
+    if (!includeHidden) query = query.eq('is_hidden', false);
+    const { data, error } = await query.order('created_at', { ascending: false });
     if (error) throw error;
     return ((data ?? []) as unknown as PostRow[]).map(toPost);
   }

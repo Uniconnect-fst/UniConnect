@@ -23,8 +23,7 @@ async function withContent() {
       .set(auth('rania'))
       .send({ title: 'Grande promo', content: 'Achetez maintenant !' })
   ).body.post as { id: string };
-  const eventId = crypto.randomUUID();
-  ctx.reports.eventIds.add(eventId);
+  const eventId = ctx.reports.addEvent(club.id);
   return { ...ctx, user, club, post, eventId };
 }
 

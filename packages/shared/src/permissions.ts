@@ -11,7 +11,8 @@ export type Action =
   | 'club:create'
   | 'user:search'
   | 'club:manage'
-  | 'report:create';
+  | 'report:create'
+  | 'report:handle';
 
 export interface Actor {
   role: UserRole;
@@ -34,6 +35,7 @@ export function can(actor: Actor | null | undefined, action: Action, resource: R
     case 'nav:administration':
     case 'club:create':
     case 'user:search':
+    case 'report:handle': // US22
       return isAdmin;
     case 'club:manage':
       return isAdmin || (resource.clubId !== undefined && actor.managedClubIds.includes(resource.clubId));

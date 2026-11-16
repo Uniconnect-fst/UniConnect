@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decideMembershipSchema, postInputSchema, reportInputSchema } from './schemas.js';
+import { decideMembershipSchema, decideReportSchema, postInputSchema, reportInputSchema } from './schemas.js';
 
 describe('postInputSchema (US10)', () => {
   it('titre et contenu obligatoires, espaces retirés', () => {
@@ -76,5 +76,15 @@ describe('reportInputSchema (US21)', () => {
   it('cible : annonce, événement ou club, identifiée par un uuid', () => {
     expect(reportInputSchema.safeParse({ ...base, targetType: 'user', reason: 'spam' }).success).toBe(false);
     expect(reportInputSchema.safeParse({ ...base, targetId: '12', reason: 'spam' }).success).toBe(false);
+  });
+});
+
+describe('decideReportSchema (US22)', () => {
+  it('accepte masquer, ignorer et suspendre uniquement', () => {
+    for (const decision of ['masquer', 'ignorer', 'suspendre']) {
+      expect(decideReportSchema.parse({ decision })).toEqual({ decision });
+    }
+    expect(decideReportSchema.safeParse({ decision: 'supprimer' }).success).toBe(false);
+    expect(decideReportSchema.safeParse({}).success).toBe(false);
   });
 });

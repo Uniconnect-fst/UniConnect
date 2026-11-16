@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { AdminNewClubPage } from './admin-new-club.page';
 
@@ -10,7 +11,7 @@ describe('AdminNewClubPage (US17)', () => {
   async function setup() {
     TestBed.configureTestingModule({
       imports: [AdminNewClubPage],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
     const fixture = TestBed.createComponent(AdminNewClubPage);
     const http = TestBed.inject(HttpTestingController);

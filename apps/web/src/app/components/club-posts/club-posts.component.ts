@@ -138,6 +138,9 @@ const dateFormat = new Intl.DateTimeFormat('fr-FR', {
                   @if (p.visibility === 'membres') {
                     <span class="badge">Membres uniquement</span>
                   }
+                  @if (p.isHidden) {
+                    <span class="badge warn">Masquée par l’administration</span>
+                  }
                 </strong>
                 <small class="muted">
                   {{ formatDate(p.createdAt) }}

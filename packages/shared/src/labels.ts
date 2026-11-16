@@ -1,4 +1,13 @@
-import type { ClubCategory, MembershipRole, ReportReason, ReportTargetType, UserRole, Visibility } from './enums.js';
+import type {
+  ClubCategory,
+  MembershipRole,
+  ReportReason,
+  ReportStatus,
+  ReportTargetType,
+  UserRole,
+  Visibility,
+} from './enums.js';
+import type { ReportDecision } from './schemas.js';
 
 /** Libellés affichés (français). Les valeurs techniques restent sans accent. */
 export const USER_ROLE_LABELS: Record<UserRole, string> = {
@@ -30,6 +39,25 @@ export const REPORT_TARGET_LABELS: Record<ReportTargetType, string> = {
   post: 'cette annonce',
   event: 'cet événement',
   club: 'ce club',
+};
+
+/** US22 : nature du contenu signalé (file de l'administration). */
+export const REPORT_TARGET_TYPE_LABELS: Record<ReportTargetType, string> = {
+  post: 'Annonce',
+  event: 'Événement',
+  club: 'Club',
+};
+
+export const REPORT_STATUS_LABELS: Record<ReportStatus, string> = {
+  ouvert: 'Ouvert',
+  traite: 'Traité',
+  rejete: 'Rejeté',
+};
+
+export const REPORT_DECISION_LABELS: Record<ReportDecision, string> = {
+  masquer: 'Masquer le contenu',
+  ignorer: 'Ignorer',
+  suspendre: 'Suspendre l’auteur',
 };
 
 export const CLUB_CATEGORY_LABELS: Record<ClubCategory, string> = {

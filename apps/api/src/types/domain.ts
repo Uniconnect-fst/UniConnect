@@ -9,9 +9,12 @@ import type {
   PostInput,
   ReportDto,
   ReportInput,
+  ReportQueueItemDto,
+  ReportStatus,
   ReportTargetType,
   StudentSummary,
   UserRole,
+  UserStatus,
 } from '@uniconnect/shared';
 import type { Request } from 'express';
 
@@ -37,6 +40,8 @@ export interface UserRepository {
   findById(id: string): Promise<CurrentUser | null>;
   create(identity: Identity, role: UserRole): Promise<CurrentUser>;
   searchStudents(query: string): Promise<StudentSummary[]>;
+  /** US22 : suspension d'un compte. */
+  setStatus(id: string, status: UserStatus): Promise<void>;
 }
 
 export interface NewClub {
@@ -85,8 +90,11 @@ export interface MemberRepository {
 }
 
 export interface PostRepository {
-  /** US10 : annonces non masquées d'un club, de la plus récente à la plus ancienne. */
-  listByClub(clubId: string): Promise<PostDto[]>;
+  /**
+   * US10 : annonces d'un club, de la plus récente à la plus ancienne.
+   * US22 : les annonces masquées ne sont incluses que si `includeHidden` (administrateurs).
+   */
+  listByClub(clubId: string, options?: { includeHidden?: boolean }): Promise<PostDto[]>;
   create(clubId: string, authorId: string, input: PostInput): Promise<PostDto>;
   /** 'not_found' si l'annonce n'existe pas dans ce club. */
   update(clubId: string, postId: string, input: PostInput): Promise<PostDto | 'not_found'>;
@@ -99,6 +107,14 @@ export interface ReportRepository {
   targetExists(type: ReportTargetType, id: string): Promise<boolean>;
   /** 'duplicate' si cet utilisateur a déjà signalé ce contenu. */
   create(reporterId: string, input: ReportInput): Promise<ReportDto | 'duplicate'>;
+  /** US22 : signalements ouverts, du plus ancien au plus récent. */
+  listOpen(): Promise<ReportQueueItemDto[]>;
+  /** US22 : un signalement (quel que soit son statut), ou null. */
+  find(id: string): Promise<ReportQueueItemDto | null>;
+  /** US22 : masque l'annonce ou l'événement, désactive le club. */
+  hideTarget(type: ReportTargetType, id: string): Promise<void>;
+  /** US22 : clôt tous les signalements ouverts de ce contenu (auteur + date) ; renvoie leurs ids. */
+  closeOpenFor(type: ReportTargetType, id: string, status: ReportStatus, handledBy: string): Promise<string[]>;
 }
 
 /** Dépendances externes injectées dans l'application (réelles en production, factices en test). */

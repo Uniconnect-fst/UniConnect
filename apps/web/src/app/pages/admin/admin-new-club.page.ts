@@ -12,17 +12,19 @@ import {
 } from '@uniconnect/shared';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { AdminNavComponent } from './admin-nav.component';
 
 /** US17 : création d'un club et désignation de son responsable parmi les étudiants. */
 @Component({
   selector: 'app-admin-new-club-page',
-  imports: [FormsModule],
+  imports: [FormsModule, AdminNavComponent],
   template: `
     <section class="page">
       <header class="page-head">
         <p class="eyebrow">Administration</p>
         <h1>Créer un club</h1>
         <p class="muted">Renseignez le club, puis désignez son responsable parmi les étudiants.</p>
+        <app-admin-nav />
       </header>
 
       @if (created(); as done) {

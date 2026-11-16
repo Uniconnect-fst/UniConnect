@@ -56,6 +56,17 @@ export const reportInputSchema = z
   });
 export type ReportInput = z.infer<typeof reportInputSchema>;
 
+/**
+ * US22 : décision de l'administration sur un signalement.
+ * « masquer » cache le contenu, « ignorer » rejette le signalement,
+ * « suspendre » suspend l'auteur et cache aussi le contenu.
+ */
+export const REPORT_DECISIONS = ['masquer', 'ignorer', 'suspendre'] as const;
+export type ReportDecision = (typeof REPORT_DECISIONS)[number];
+export const decideReportSchema = z.object({
+  decision: z.enum(REPORT_DECISIONS, { message: 'Décision invalide' }),
+});
+
 /** "Club Robotique" -> "club-robotique" (accents retires, URL lisible). */
 export function slugify(value: string): string {
   return value

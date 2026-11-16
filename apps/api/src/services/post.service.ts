@@ -2,15 +2,18 @@ import { canSeeContent, type CurrentUser, type PostDto, type PostInput } from '@
 import { HttpError } from '../lib/http-error.js';
 import type { Deps } from '../types/domain.js';
 
+/** US22 : un contenu masqué n'est plus visible que des administrateurs. */
+const isAdmin = (viewer: CurrentUser | null) => viewer?.role === 'administrateur' && viewer.status === 'actif';
+
 const notFound = () => new HttpError(404, 'Annonce introuvable', 'NOT_FOUND');
 
 /** US10 : annonces d'un club ; US16 : visibilité « public » / « membres ». */
 export class PostService {
   constructor(private readonly deps: Pick<Deps, 'posts' | 'members'>) {}
 
-  /** Toutes les annonces (espace « Gérer mon club »). */
-  listByClub(clubId: string): Promise<PostDto[]> {
-    return this.deps.posts.listByClub(clubId);
+  /** Toutes les annonces (espace « Gérer mon club ») ; US22 : les masquées seulement pour un administrateur. */
+  listByClub(clubId: string, viewer: CurrentUser): Promise<PostDto[]> {
+    return this.deps.posts.listByClub(clubId, { includeHidden: isAdmin(viewer) });
   }
 
   /**
@@ -18,7 +21,7 @@ export class PostService {
    * Les annonces « membres » ne sont renvoyées qu'aux membres du club et aux administrateurs.
    */
   async listVisible(clubId: string, viewer: CurrentUser | null): Promise<PostDto[]> {
-    const posts = await this.deps.posts.listByClub(clubId);
+    const posts = await this.deps.posts.listByClub(clubId, { includeHidden: isAdmin(viewer) });
     if (posts.every((p) => p.visibility === 'public')) return posts;
     const isClubMember =
       !!viewer && (viewer.managedClubIds.includes(clubId) || (await this.deps.members.isMember(clubId, viewer.id)));

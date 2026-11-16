@@ -64,3 +64,12 @@ describe('report:create - US21', () => {
     expect(can(actor({ status: 'suspendu' }), 'report:create')).toBe(false);
   });
 });
+
+describe('report:handle - US22', () => {
+  it('réservé aux administrateurs actifs', () => {
+    expect(can(actor({ role: 'administrateur' }), 'report:handle')).toBe(true);
+    expect(can(actor({ role: 'etudiant', managedClubIds: ['c1'] }), 'report:handle')).toBe(false);
+    expect(can(actor({ role: 'enseignant' }), 'report:handle')).toBe(false);
+    expect(can(actor({ role: 'administrateur', status: 'suspendu' }), 'report:handle')).toBe(false);
+  });
+});

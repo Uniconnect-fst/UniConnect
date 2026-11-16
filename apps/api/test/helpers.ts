@@ -9,9 +9,13 @@ import type {
   PostInput,
   ReportDto,
   ReportInput,
+  ReportQueueItemDto,
+  ReportStatus,
+  ReportTargetSummary,
   ReportTargetType,
   StudentSummary,
   UserRole,
+  UserStatus,
 } from '@uniconnect/shared';
 import { createApp } from '../src/app.js';
 import { compareMembers } from '../src/repositories/member.repository.js';
@@ -95,6 +99,10 @@ export class FakeUsers implements UserRepository {
       .filter((u) => u.role === 'etudiant' && u.status === 'actif')
       .filter((u) => `${u.firstName} ${u.lastName} ${u.email}`.toLowerCase().includes(q.toLowerCase()))
       .map(({ id, email, firstName, lastName }) => ({ id, email, firstName, lastName }));
+  }
+
+  async setStatus(id: string, status: UserStatus) {
+    this.users.find((u) => u.id === id)!.status = status;
   }
 
   student(userId: string) {
@@ -267,8 +275,10 @@ export class FakePosts implements PostRepository {
     return new Date(this.clock).toISOString();
   }
 
-  async listByClub(clubId: string) {
-    return this.posts.filter((p) => p.clubId === clubId).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  async listByClub(clubId: string, { includeHidden = false } = {}) {
+    return this.posts
+      .filter((p) => p.clubId === clubId && (includeHidden || !p.isHidden))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
   async create(clubId: string, authorId: string, input: PostInput) {
     const u = this.users.users.find((x) => x.id === authorId)!;
@@ -277,6 +287,7 @@ export class FakePosts implements PostRepository {
       id: crypto.randomUUID(),
       clubId,
       ...input,
+      isHidden: false,
       author: { id: u.id, firstName: u.firstName, lastName: u.lastName },
       createdAt: at,
       updatedAt: at,
@@ -297,29 +308,99 @@ export class FakePosts implements PostRepository {
   }
 }
 
+type StoredReport = ReportDto & { reporterId: string; handledBy: string | null; handledAt: string | null };
+
 export class FakeReports implements ReportRepository {
-  reports: (ReportDto & { reporterId: string })[] = [];
+  reports: StoredReport[] = [];
   /** Événements existants (le module événements arrive avec US11). */
-  eventIds = new Set<string>();
+  events = new Map<string, { clubId: string; title: string; isHidden: boolean }>();
+  private clock = Date.parse('2026-11-10T08:00:00Z');
   constructor(
     private readonly clubs: FakeClubs,
     private readonly posts: FakePosts,
+    private readonly users: FakeUsers,
   ) {}
+
+  /** Ajoute un événement signalable (raccourci de test). */
+  addEvent(clubId: string, title = 'Soirée jeux') {
+    const id = crypto.randomUUID();
+    this.events.set(id, { clubId, title, isHidden: false });
+    return id;
+  }
 
   async targetExists(type: ReportTargetType, id: string) {
     if (type === 'club') return this.clubs.clubs.some((c) => c.id === id);
     if (type === 'post') return this.posts.posts.some((p) => p.id === id);
-    return this.eventIds.has(id);
+    return this.events.has(id);
   }
   async create(reporterId: string, input: ReportInput) {
     const taken = this.reports.some(
       (r) => r.reporterId === reporterId && r.targetType === input.targetType && r.targetId === input.targetId,
     );
     if (taken) return 'duplicate' as const;
-    const report = { id: crypto.randomUUID(), reporterId, ...input, status: 'ouvert' as const, createdAt: new Date().toISOString() };
+    // Horloge croissante : l'ordre « plus ancien d'abord » reste déterministe.
+    this.clock += 60_000;
+    const report: StoredReport = {
+      id: crypto.randomUUID(),
+      reporterId,
+      ...input,
+      status: 'ouvert',
+      createdAt: new Date(this.clock).toISOString(),
+      handledBy: null,
+      handledAt: null,
+    };
     this.reports.push(report);
-    const { reporterId: _, ...dto } = report;
+    const { reporterId: _r, handledBy: _b, handledAt: _a, ...dto } = report;
     return dto;
+  }
+
+  private target(type: ReportTargetType, id: string): ReportTargetSummary {
+    const club = (clubId: string) => this.clubs.clubs.find((c) => c.id === clubId);
+    const base = { type, id, title: null, clubId: null, clubName: null, author: null, isHidden: false };
+    if (type === 'post') {
+      const p = this.posts.posts.find((x) => x.id === id);
+      if (!p) return base;
+      return { ...base, title: p.title, clubId: p.clubId, clubName: club(p.clubId)?.name ?? null, author: p.author, isHidden: p.isHidden };
+    }
+    if (type === 'event') {
+      const e = this.events.get(id);
+      if (!e) return base;
+      return { ...base, title: e.title, clubId: e.clubId, clubName: club(e.clubId)?.name ?? null, isHidden: e.isHidden };
+    }
+    const c = club(id);
+    return c ? { ...base, title: c.name, clubId: c.id, clubName: c.name, isHidden: !c.isActive } : base;
+  }
+
+  private item(r: StoredReport): ReportQueueItemDto {
+    const { reporterId, handledBy: _b, handledAt: _a, ...dto } = r;
+    const u = this.users.users.find((x) => x.id === reporterId);
+    return {
+      ...dto,
+      reporter: u ? { id: u.id, firstName: u.firstName, lastName: u.lastName, email: u.email } : null,
+      target: this.target(r.targetType, r.targetId),
+    };
+  }
+
+  async listOpen() {
+    return this.reports
+      .filter((r) => r.status === 'ouvert')
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+      .map((r) => this.item(r));
+  }
+  async find(id: string) {
+    const r = this.reports.find((x) => x.id === id);
+    return r ? this.item(r) : null;
+  }
+  async hideTarget(type: ReportTargetType, id: string) {
+    if (type === 'post') this.posts.posts.find((p) => p.id === id)!.isHidden = true;
+    else if (type === 'event') this.events.get(id)!.isHidden = true;
+    else this.clubs.clubs.find((c) => c.id === id)!.isActive = false;
+  }
+  async closeOpenFor(type: ReportTargetType, id: string, status: ReportStatus, handledBy: string) {
+    const open = this.reports.filter((r) => r.targetType === type && r.targetId === id && r.status === 'ouvert');
+    const at = new Date().toISOString();
+    for (const r of open) Object.assign(r, { status, handledBy, handledAt: at });
+    return open.map((r) => r.id);
   }
 }
 
@@ -331,7 +412,7 @@ export function setup(profiles: Record<string, Partial<Identity>> = {}, adminEma
   const memberships = new FakeMemberships(store, users);
   const members = new FakeMembers(store, users);
   const posts = new FakePosts(users);
-  const reports = new FakeReports(clubs, posts);
+  const reports = new FakeReports(clubs, posts, users);
   const deps: Deps = {
     identity: {
       async getClerkId(req) {

@@ -9,7 +9,7 @@ const postIdOf = (req: Parameters<RequestHandler>[0]) => uuidParam(req, 'postId'
 export function postController({ posts }: Pick<Services, 'posts'>) {
   const list: RequestHandler = async (req, res) => {
     const { clubId } = clubIdOf(req);
-    res.json({ posts: await posts.listByClub(clubId) });
+    res.json({ posts: await posts.listByClub(clubId, req.user!) });
   };
 
   const create: RequestHandler = async (req, res) => {

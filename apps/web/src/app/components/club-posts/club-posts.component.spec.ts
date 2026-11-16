@@ -16,6 +16,7 @@ describe('ClubPostsComponent (US10)', () => {
     content: 'Mardi 18h, salle B12.',
     imageUrl: null,
     visibility: 'public',
+    isHidden: false,
     author: { id: 'u1', firstName: 'Rania', lastName: 'Ben Ali' },
     createdAt: '2026-11-10T09:00:00Z',
     updatedAt: '2026-11-10T09:00:00Z',

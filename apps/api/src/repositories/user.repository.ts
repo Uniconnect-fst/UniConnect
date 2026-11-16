@@ -1,4 +1,4 @@
-import type { CurrentUser, StudentSummary, UserRole } from '@uniconnect/shared';
+import type { CurrentUser, StudentSummary, UserRole, UserStatus } from '@uniconnect/shared';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Identity, UserRepository } from '../types/domain.js';
 import { UNIQUE_VIOLATION } from './supabase-errors.js';
@@ -87,5 +87,13 @@ export class SupabaseUserRepository implements UserRepository {
     const { data, error } = await request;
     if (error) throw error;
     return (data ?? []).map((r) => ({ id: r.id, email: r.email, firstName: r.first_name, lastName: r.last_name }));
+  }
+
+  async setStatus(id: string, status: UserStatus): Promise<void> {
+    const { error } = await this.db
+      .from('users')
+      .update({ status, updated_at: new Date().toISOString() })
+      .eq('id', id);
+    if (error) throw error;
   }
 }

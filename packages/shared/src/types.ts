@@ -9,6 +9,7 @@ import type {
   UserStatus,
   Visibility,
 } from './enums.js';
+import type { ReportDecision } from './schemas.js';
 
 /** Utilisateur courant tel que renvoye par GET /api/me. */
 export interface CurrentUser {
@@ -70,6 +71,8 @@ export interface PostDto {
   imageUrl: string | null;
   /** US16 : « public » ou « membres » (réservée aux membres du club). */
   visibility: Visibility;
+  /** US22 : masquée par l'administration (seuls les administrateurs la voient encore). */
+  isHidden: boolean;
   author: { id: string; firstName: string; lastName: string } | null;
   createdAt: string;
   updatedAt: string;
@@ -84,6 +87,32 @@ export interface ReportDto {
   comment: string | null;
   status: ReportStatus;
   createdAt: string;
+}
+
+/** US22 : contenu visé par un signalement, tel que l'administration le voit. */
+export interface ReportTargetSummary {
+  type: ReportTargetType;
+  id: string;
+  /** Titre de l'annonce ou de l'événement, nom du club ; null si le contenu a été supprimé depuis. */
+  title: string | null;
+  clubId: string | null;
+  clubName: string | null;
+  /** Auteur de l'annonce (null pour un événement, un club ou un contenu supprimé). */
+  author: { id: string; firstName: string; lastName: string } | null;
+  isHidden: boolean;
+}
+
+/** US22 : signalement dans la file de l'administration. */
+export interface ReportQueueItemDto extends ReportDto {
+  reporter: { id: string; firstName: string; lastName: string; email: string } | null;
+  target: ReportTargetSummary;
+}
+
+/** US22 : résultat d'une décision (tous les signalements ouverts du même contenu sont clos). */
+export interface ReportDecisionResultDto {
+  decision: ReportDecision;
+  status: ReportStatus;
+  closedReportIds: string[];
 }
 
 /** Corps d'erreur uniforme de l'API. */
