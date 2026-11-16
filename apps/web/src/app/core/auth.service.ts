@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Clerk } from '@clerk/clerk-js';
 import { frFR } from '@clerk/localizations';
+import { ui } from '@clerk/ui';
 import type { ApiErrorBody, CurrentUser } from '@uniconnect/shared';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
@@ -24,6 +25,7 @@ export class AuthService {
 
   async init(): Promise<void> {
     await this.clerk.load({
+      ui,
       localization: frFR,
       signInUrl: '/connexion',
       signUpUrl: '/inscription',

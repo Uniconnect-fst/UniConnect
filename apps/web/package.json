@@ -20,6 +20,7 @@
         "@angular/router": "^22.2.0",
         "@clerk/clerk-js": "^6.43.1",
         "@clerk/localizations": "^4.24.8",
+        "@clerk/ui": "^1.42.6",
         "@uniconnect/shared": "^0.1.0",
         "rxjs": "~7.8.0",
         "tslib": "^2.3.0"
