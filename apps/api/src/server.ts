@@ -9,6 +9,7 @@ import {
   SupabaseMemberRepository,
   SupabaseMembershipRepository,
   SupabasePostRepository,
+  SupabaseRegistrationRepository,
   SupabaseReportRepository,
   SupabaseUserRepository,
 } from './repositories/index.js';
@@ -26,6 +27,7 @@ const app = createApp(
     members: new SupabaseMemberRepository(db),
     posts: new SupabasePostRepository(db),
     events: new SupabaseEventRepository(db),
+    registrations: new SupabaseRegistrationRepository(db),
     reports: new SupabaseReportRepository(db),
     adminEmails: new Set(env.ADMIN_EMAILS),
   },

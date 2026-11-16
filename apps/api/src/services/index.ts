@@ -4,6 +4,7 @@ import { EventService } from './event.service.js';
 import { MemberService } from './member.service.js';
 import { MembershipService } from './membership.service.js';
 import { PostService } from './post.service.js';
+import { RegistrationService } from './registration.service.js';
 import { ReportService } from './report.service.js';
 import { UserService } from './user.service.js';
 
@@ -14,6 +15,7 @@ export interface Services {
   members: MemberService;
   posts: PostService;
   events: EventService;
+  registrations: RegistrationService;
   reports: ReportService;
 }
 
@@ -25,6 +27,7 @@ export function createServices(deps: Deps): Services {
     members: new MemberService(deps),
     posts: new PostService(deps),
     events: new EventService(deps),
+    registrations: new RegistrationService(deps),
     reports: new ReportService(deps),
   };
 }

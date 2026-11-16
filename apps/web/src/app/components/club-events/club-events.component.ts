@@ -24,6 +24,7 @@ import {
 } from '@uniconnect/shared';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { EventRegistrationsComponent } from '../event-registrations/event-registrations.component';
 
 const dateFormat = new Intl.DateTimeFormat('fr-FR', {
   dateStyle: 'long',
@@ -69,7 +70,7 @@ const byStart = (a: EventDto, b: EventDto) => Date.parse(a.startsAt) - Date.pars
 /** US11 : événements du club (créer, modifier, annuler) dans « Gérer mon club ». */
 @Component({
   selector: 'app-club-events',
-  imports: [FormsModule],
+  imports: [FormsModule, EventRegistrationsComponent],
   template: `
     <section class="card stack" aria-labelledby="events-title">
       <div class="section-head">
@@ -237,13 +238,24 @@ const byStart = (a: EventDto, b: EventDto) => Date.parse(a.startsAt) - Date.pars
               @if (e.description) {
                 <p class="post-content">{{ e.description }}</p>
               }
-              @if (e.status !== 'annule') {
-                <div class="actions">
+              <div class="actions">
+                <button
+                  type="button"
+                  class="btn ghost small"
+                  [attr.aria-expanded]="registrationsOf() === e.id"
+                  (click)="toggleRegistrations(e.id)"
+                >
+                  {{ registrationsOf() === e.id ? 'Masquer les inscrits' : 'Voir les inscrits' }}
+                </button>
+                @if (e.status !== 'annule') {
                   <button type="button" class="btn ghost small" [disabled]="busy()" (click)="startEdit(e)">Modifier</button>
                   <button type="button" class="btn ghost small danger" [disabled]="busy()" (click)="cancelEvent(e)">
                     Annuler l’événement
                   </button>
-                </div>
+                }
+              </div>
+              @if (registrationsOf() === e.id) {
+                <app-event-registrations [clubId]="clubId()" [eventId]="e.id" />
               }
             </li>
           } @empty {
@@ -279,6 +291,8 @@ export class ClubEventsComponent {
   protected readonly visibilityLabels = VISIBILITY_LABELS;
   protected readonly editingId = signal<string | null>(null);
   protected readonly editing = computed(() => this.editingId() !== null);
+  /** US14 : événement dont la liste des inscrits est dépliée. */
+  protected readonly registrationsOf = signal<string | null>(null);
 
   protected readonly busy = signal(false);
   protected readonly formError = signal<string | null>(null);
@@ -293,6 +307,7 @@ export class ClubEventsComponent {
       untracked(() => {
         this.resetForm();
         this.notice.set(null);
+        this.registrationsOf.set(null);
         void this.load();
       });
     });
@@ -340,6 +355,10 @@ export class ClubEventsComponent {
       },
       { injector: this.injector },
     );
+  }
+
+  protected toggleRegistrations(eventId: string): void {
+    this.registrationsOf.update((open) => (open === eventId ? null : eventId));
   }
 
   protected cancelEdit(): void {
