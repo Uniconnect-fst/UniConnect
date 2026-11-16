@@ -35,6 +35,7 @@ import type {
   MembershipRepository,
   NewClub,
   PostRepository,
+  RegistrationResult,
   ReportRepository,
   UpcomingEventsQuery,
   UserRepository,
@@ -405,6 +406,32 @@ export class FakeEvents implements EventRepository {
   async findWithClub(eventId: string, { includeHidden = false } = {}) {
     const event = this.events.find((e) => e.id === eventId);
     return event && this.isShown(event, includeHidden) ? this.withClub(event) : null;
+  }
+
+  /** Inscrits par événement (table event_registrations). */
+  registrations = new Map<string, Set<string>>();
+
+  /** Mêmes vérifications, dans le même ordre, que la fonction SQL `register_for_event`. */
+  async register(eventId: string, userId: string): Promise<RegistrationResult> {
+    const event = this.events.find((e) => e.id === eventId);
+    if (!event) return 'not_found';
+    if (event.status === 'annule') return 'cancelled';
+    if (Date.now() > Date.parse(event.registrationDeadline)) return 'closed';
+    if (event.registeredCount >= event.capacity) return 'full';
+    const registered = this.registrations.get(eventId) ?? new Set<string>();
+    if (registered.has(userId)) return 'duplicate';
+    registered.add(userId);
+    this.registrations.set(eventId, registered);
+    event.registeredCount += 1;
+    return 'ok';
+  }
+  async unregister(eventId: string, userId: string) {
+    if (!this.registrations.get(eventId)?.delete(userId)) return false;
+    this.events.find((e) => e.id === eventId)!.registeredCount -= 1;
+    return true;
+  }
+  async isRegistered(eventId: string, userId: string) {
+    return this.registrations.get(eventId)?.has(userId) ?? false;
   }
 }
 

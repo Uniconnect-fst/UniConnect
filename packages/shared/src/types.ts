@@ -121,6 +121,13 @@ export interface AgendaEventDto extends EventDto {
   club: { id: string; slug: string; name: string };
 }
 
+/** US05 + US12 : détail d'un événement, et si l'utilisateur connecté y est inscrit. */
+export interface EventDetailDto {
+  event: AgendaEventDto;
+  /** Toujours false pour un visiteur non connecté. */
+  isRegistered: boolean;
+}
+
 /** US05 : une page de l'agenda (événements à venir, du plus proche au plus lointain). */
 export interface AgendaPageDto {
   events: AgendaEventDto[];

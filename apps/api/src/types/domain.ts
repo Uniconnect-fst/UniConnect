@@ -133,7 +133,18 @@ export interface EventRepository {
    * Masqué ou club désactivé : null, sauf `includeHidden` (administrateurs).
    */
   findWithClub(eventId: string, options?: { includeHidden?: boolean }): Promise<AgendaEventDto | null>;
+  /**
+   * US12 : inscription atomique (vérifications et insertion dans la même transaction,
+   * pour ne jamais dépasser la capacité, même avec des inscriptions simultanées).
+   */
+  register(eventId: string, userId: string): Promise<RegistrationResult>;
+  /** US12 : désinscription ; false si l'utilisateur n'était pas inscrit. */
+  unregister(eventId: string, userId: string): Promise<boolean>;
+  isRegistered(eventId: string, userId: string): Promise<boolean>;
 }
+
+/** US12 : issue d'une tentative d'inscription. */
+export type RegistrationResult = 'ok' | 'not_found' | 'cancelled' | 'closed' | 'full' | 'duplicate';
 
 export interface UpcomingEventsQuery {
   /** Instant ISO : seuls les événements qui commencent après sont renvoyés. */

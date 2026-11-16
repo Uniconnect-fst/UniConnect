@@ -1,13 +1,17 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Component, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import type { AgendaEventDto } from '@uniconnect/shared';
+import { can, type AgendaEventDto, type ApiErrorBody, type EventDetailDto } from '@uniconnect/shared';
 import { firstValueFrom, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { AuthService } from '../../core/services/auth.service';
 import { formatEventDate, placesLabel, remainingPlaces } from './event-format';
 
-/** US05 : détail d'un événement (date, lieu, club organisateur, places restantes, date limite d'inscription). */
+/**
+ * US05 : détail d'un événement (date, lieu, club organisateur, places restantes, date limite d'inscription).
+ * US12 : inscription et désinscription de l'étudiant connecté.
+ */
 @Component({
   selector: 'app-event-detail-page',
   imports: [RouterLink],
@@ -66,6 +70,45 @@ import { formatEventDate, placesLabel, remainingPlaces } from './event-format';
           </dl>
         </div>
 
+        <section class="card stack" aria-labelledby="registration-title">
+          <h2 id="registration-title">Inscription</h2>
+
+          @if (notice(); as n) {
+            <p class="notice" [class.success]="n.kind === 'success'" [class.error]="n.kind === 'error'" role="status">
+              {{ n.text }}
+            </p>
+          }
+
+          @if (isRegistered()) {
+            <p><strong>Vous êtes inscrit à cet événement.</strong></p>
+            @if (started()) {
+              <p class="hint">L’événement a commencé : la désinscription n’est plus possible.</p>
+            } @else {
+              <div class="actions">
+                <button type="button" class="btn ghost" [disabled]="busy()" (click)="unregister()">
+                  {{ busy() ? 'Enregistrement…' : 'Se désinscrire' }}
+                </button>
+              </div>
+            }
+          } @else if (closedReason(); as reason) {
+            <p class="hint">{{ reason }}</p>
+          } @else if (!auth.isAuthenticated()) {
+            <p class="hint">Connectez-vous avec un compte étudiant pour réserver votre place.</p>
+            <div class="actions">
+              <a routerLink="/connexion" class="btn primary">Se connecter</a>
+              <a routerLink="/inscription" class="btn ghost">Créer un compte</a>
+            </div>
+          } @else if (!canRegister()) {
+            <p class="hint">L’inscription aux événements est réservée aux étudiants.</p>
+          } @else {
+            <div class="actions">
+              <button type="button" class="btn primary" [disabled]="busy()" (click)="register()">
+                {{ busy() ? 'Enregistrement…' : 'S’inscrire' }}
+              </button>
+            </div>
+          }
+        </section>
+
         @if (e.description) {
           <div class="card stack">
             <h2>À propos</h2>
@@ -83,7 +126,27 @@ export class EventDetailPage {
     initialValue: '',
   });
 
+  protected readonly auth = inject(AuthService);
+
   protected readonly event = signal<AgendaEventDto | null>(null);
+  /** US12 : l'utilisateur connecté est-il inscrit ? */
+  protected readonly isRegistered = signal(false);
+  protected readonly busy = signal(false);
+  protected readonly notice = signal<{ kind: 'success' | 'error'; text: string } | null>(null);
+  protected readonly canRegister = computed(() => can(this.auth.user(), 'event:register'));
+  protected readonly started = computed(() => {
+    const e = this.event();
+    return !!e && Date.parse(e.startsAt) <= Date.now();
+  });
+  /** US12 : raison pour laquelle on ne peut plus s'inscrire, ou null si les inscriptions sont ouvertes. */
+  protected readonly closedReason = computed(() => {
+    const e = this.event();
+    if (!e) return null;
+    if (e.status === 'annule') return 'Les inscriptions sont fermées : l’événement est annulé.';
+    if (Date.now() > Date.parse(e.registrationDeadline)) return 'La date limite d’inscription est passée.';
+    if (remainingPlaces(e) === 0) return 'Cet événement est complet.';
+    return null;
+  });
   protected readonly loading = signal(true);
   protected readonly notFound = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -95,10 +158,56 @@ export class EventDetailPage {
   private lastLoad = 0;
 
   constructor() {
+    // Rechargé quand l'adresse change, et quand l'utilisateur se connecte ou se déconnecte (inscription à jour).
     effect(() => {
       this.eventId();
-      untracked(() => void this.load());
+      this.auth.user()?.id;
+      untracked(() => {
+        this.notice.set(null);
+        void this.load();
+      });
     });
+  }
+
+  private eventUrl(id: string): string {
+    return `${environment.apiUrl}/events/${encodeURIComponent(id)}`;
+  }
+
+  private apply(detail: EventDetailDto): void {
+    this.event.set(detail.event);
+    this.isRegistered.set(detail.isRegistered);
+  }
+
+  /** US12 : s'inscrire. */
+  protected register(): Promise<void> {
+    return this.changeRegistration('POST', 'Inscription enregistrée : votre place est réservée.');
+  }
+
+  /** US12 : se désinscrire. */
+  protected unregister(): Promise<void> {
+    return this.changeRegistration('DELETE', 'Vous êtes désinscrit de cet événement.');
+  }
+
+  private async changeRegistration(method: 'POST' | 'DELETE', success: string): Promise<void> {
+    const id = this.eventId();
+    if (this.busy() || !id) return;
+    this.busy.set(true);
+    this.notice.set(null);
+    try {
+      const res = await firstValueFrom(
+        this.http.request<EventDetailDto>(method, `${this.eventUrl(id)}/registration`),
+      );
+      this.apply(res);
+      this.notice.set({ kind: 'success', text: success });
+    } catch (e) {
+      const err = e as HttpErrorResponse;
+      const body = err.error as ApiErrorBody | undefined;
+      this.notice.set({ kind: 'error', text: body?.error?.message ?? 'L’opération n’a pas pu être enregistrée.' });
+      // Refus (complet, annulé, date limite…) : l'état affiché n'était plus à jour, on le recharge.
+      if (err.status === 409 || err.status === 404) await this.load();
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   async load(): Promise<void> {
@@ -109,10 +218,8 @@ export class EventDetailPage {
     this.notFound.set(false);
     this.error.set(null);
     try {
-      const res = await firstValueFrom(
-        this.http.get<{ event: AgendaEventDto }>(`${environment.apiUrl}/events/${encodeURIComponent(id)}`),
-      );
-      if (load === this.lastLoad) this.event.set(res.event);
+      const res = await firstValueFrom(this.http.get<EventDetailDto>(this.eventUrl(id)));
+      if (load === this.lastLoad) this.apply(res);
     } catch (e) {
       if (load !== this.lastLoad) return;
       const status = (e as HttpErrorResponse).status;
