@@ -1,4 +1,13 @@
-import type { ClubDto, CurrentUser, StudentSummary, UserRole } from '@uniconnect/shared';
+import type {
+  ClubDto,
+  CurrentUser,
+  DecideMembershipInput,
+  MembershipRequestDto,
+  StudentSummary,
+  UserRole,
+} from '@uniconnect/shared';
+
+export type MembershipDecision = DecideMembershipInput['decision'];
 import type { Request } from 'express';
 
 /** Identite telle que connue de Clerk. */
@@ -36,12 +45,30 @@ export interface NewClub {
 export interface ClubRepository {
   /** Cree le club et son responsable de facon atomique ; 'slug_taken' si l'URL existe deja. */
   createWithResponsable(club: NewClub): Promise<ClubDto | 'slug_taken'>;
+  /** Clubs correspondant aux ids donnes, tries par nom. */
+  findByIds(ids: readonly string[]): Promise<ClubDto[]>;
+}
+
+export interface MembershipRepository {
+  /** US08 : demandes en attente d'un club, de la plus ancienne a la plus recente. */
+  listPending(clubId: string): Promise<MembershipRequestDto[]>;
+  /**
+   * US08 : enregistre la decision (auteur + date) si la demande est encore en attente.
+   * 'not_found' si la demande n'existe pas dans ce club, 'already_decided' sinon.
+   */
+  decide(
+    clubId: string,
+    requestId: string,
+    decision: MembershipDecision,
+    decidedBy: string,
+  ): Promise<MembershipRequestDto | 'not_found' | 'already_decided'>;
 }
 
 export interface Deps {
   identity: IdentityProvider;
   users: UserRepository;
   clubs: ClubRepository;
+  memberships: MembershipRepository;
   /** E-mails promus administrateur a leur premiere connexion (amorcage). */
   adminEmails: ReadonlySet<string>;
 }

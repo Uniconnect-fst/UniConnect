@@ -1,6 +1,14 @@
-import type { ClubDto, CurrentUser, StudentSummary, UserRole } from '@uniconnect/shared';
+import type { ClubDto, CurrentUser, MembershipRequestDto, StudentSummary, UserRole } from '@uniconnect/shared';
 import { createApp } from '../src/app.js';
-import type { ClubRepository, Deps, Identity, NewClub, UserRepository } from '../src/domain.js';
+import type {
+  ClubRepository,
+  Deps,
+  Identity,
+  MembershipDecision,
+  MembershipRepository,
+  NewClub,
+  UserRepository,
+} from '../src/domain.js';
 
 export class FakeUsers implements UserRepository {
   users: (CurrentUser & { clerkId: string })[] = [];
@@ -50,12 +58,61 @@ export class FakeClubs implements ClubRepository {
     this.users.users.find((u) => u.id === club.responsableId)?.managedClubIds.push(dto.id);
     return dto;
   }
+  async findByIds(ids: readonly string[]) {
+    return this.clubs.filter((c) => ids.includes(c.id)).sort((a, b) => a.name.localeCompare(b.name));
+  }
+}
+
+type StoredMembership = MembershipRequestDto & { decidedBy: string | null };
+
+export class FakeMemberships implements MembershipRepository {
+  rows: StoredMembership[] = [];
+  constructor(private readonly users: FakeUsers) {}
+
+  /** Simule une demande deposee par un etudiant (US07, portee par une autre US). */
+  addRequest(clubId: string, userId: string, message: string | null = null, createdAt = new Date().toISOString()) {
+    const u = this.users.users.find((x) => x.id === userId)!;
+    const row: StoredMembership = {
+      id: crypto.randomUUID(),
+      clubId,
+      status: 'en_attente',
+      message,
+      createdAt,
+      decidedAt: null,
+      decidedBy: null,
+      student: { id: u.id, email: u.email, firstName: u.firstName, lastName: u.lastName, filiere: null, niveau: null },
+    };
+    this.rows.push(row);
+    return row;
+  }
+
+  private dto({ decidedBy: _, ...rest }: StoredMembership): MembershipRequestDto {
+    return rest;
+  }
+
+  async listPending(clubId: string) {
+    return this.rows
+      .filter((r) => r.clubId === clubId && r.status === 'en_attente')
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+      .map((r) => this.dto(r));
+  }
+
+  async decide(clubId: string, requestId: string, decision: MembershipDecision, decidedBy: string) {
+    const row = this.rows.find((r) => r.id === requestId && r.clubId === clubId);
+    if (!row) return 'not_found' as const;
+    if (row.status !== 'en_attente') return 'already_decided' as const;
+    row.status = decision;
+    row.decidedBy = decidedBy;
+    row.decidedAt = new Date().toISOString();
+    return this.dto(row);
+  }
 }
 
 /** Jeton de test : `Bearer <clerkId>` ; profils Clerk declares via `profiles`. */
 export function setup(profiles: Record<string, Partial<Identity>> = {}, adminEmails: string[] = []) {
   const users = new FakeUsers();
   const clubs = new FakeClubs(users);
+  const memberships = new FakeMemberships(users);
   const deps: Deps = {
     identity: {
       async getClerkId(req) {
@@ -75,7 +132,8 @@ export function setup(profiles: Record<string, Partial<Identity>> = {}, adminEma
     },
     users,
     clubs,
+    memberships,
     adminEmails: new Set(adminEmails),
   };
-  return { app: createApp({ webOrigin: 'http://localhost:4200' }, deps), users, clubs };
+  return { app: createApp({ webOrigin: 'http://localhost:4200' }, deps), users, clubs, memberships };
 }

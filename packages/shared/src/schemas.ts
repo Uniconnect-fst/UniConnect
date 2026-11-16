@@ -13,6 +13,13 @@ export const studentSearchSchema = z.object({
   q: z.string().trim().max(100).default(''),
 });
 
+/** US08 : décision du responsable sur une demande d'adhésion. */
+export const MEMBERSHIP_DECISIONS = ['accepte', 'refuse'] as const;
+export const decideMembershipSchema = z.object({
+  decision: z.enum(MEMBERSHIP_DECISIONS),
+});
+export type DecideMembershipInput = z.infer<typeof decideMembershipSchema>;
+
 /** "Club Robotique" -> "club-robotique" (accents retires, URL lisible). */
 export function slugify(value: string): string {
   return value

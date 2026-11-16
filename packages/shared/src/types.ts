@@ -1,4 +1,4 @@
-import type { ClubCategory, UserRole, UserStatus } from './enums.js';
+import type { ClubCategory, MembershipStatus, UserRole, UserStatus } from './enums.js';
 
 /** Utilisateur courant tel que renvoye par GET /api/me. */
 export interface CurrentUser {
@@ -27,6 +27,18 @@ export interface ClubDto {
   category: ClubCategory;
   isOfficial: boolean;
   isActive: boolean;
+}
+
+/** US08 : demande d'adhésion telle que vue par le responsable du club. */
+export interface MembershipRequestDto {
+  id: string;
+  clubId: string;
+  status: MembershipStatus;
+  /** Message facultatif laissé par l'étudiant. */
+  message: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+  student: StudentSummary & { filiere: string | null; niveau: string | null };
 }
 
 /** Corps d'erreur uniforme de l'API. */

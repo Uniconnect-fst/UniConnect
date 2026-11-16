@@ -5,6 +5,7 @@ import { requireUser } from './auth/middleware.js';
 import type { Deps } from './domain.js';
 import { errorHandler, notFound } from './lib/http-error.js';
 import { adminRouter } from './routes/admin.js';
+import { manageRouter } from './routes/manage.js';
 import { meRouter } from './routes/me.js';
 
 export interface AppOptions {
@@ -24,7 +25,7 @@ export function createApp(options: AppOptions, deps: Deps): Express {
     res.json({ status: 'ok' });
   });
 
-  app.use('/api', ...(options.preAuth ?? []), requireUser(deps), meRouter(), adminRouter(deps));
+  app.use('/api', ...(options.preAuth ?? []), requireUser(deps), meRouter(), adminRouter(deps), manageRouter(deps));
 
   app.use(notFound);
   app.use(errorHandler);

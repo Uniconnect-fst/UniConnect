@@ -1,4 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import { decideMembershipSchema } from './schemas.js';
+
+describe('decideMembershipSchema (US08)', () => {
+  it('accepte uniquement accepte / refuse', () => {
+    expect(decideMembershipSchema.parse({ decision: 'accepte' }).decision).toBe('accepte');
+    expect(decideMembershipSchema.parse({ decision: 'refuse' }).decision).toBe('refuse');
+    expect(decideMembershipSchema.safeParse({ decision: 'en_attente' }).success).toBe(false);
+    expect(decideMembershipSchema.safeParse({}).success).toBe(false);
+  });
+});
 import { createClubSchema, slugify } from './schemas.js';
 
 describe('slugify', () => {

@@ -3,7 +3,11 @@ import { createApp } from './app.js';
 import { clerkIdentityProvider } from './auth/clerk.js';
 import { loadEnv } from './config/env.js';
 import { createSupabase } from './lib/supabase.js';
-import { SupabaseClubRepository, SupabaseUserRepository } from './repositories/supabase.js';
+import {
+  SupabaseClubRepository,
+  SupabaseMembershipRepository,
+  SupabaseUserRepository,
+} from './repositories/supabase.js';
 
 const env = loadEnv();
 const db = createSupabase(env);
@@ -14,6 +18,7 @@ const app = createApp(
     identity: clerkIdentityProvider,
     users: new SupabaseUserRepository(db),
     clubs: new SupabaseClubRepository(db),
+    memberships: new SupabaseMembershipRepository(db),
     adminEmails: new Set(env.ADMIN_EMAILS),
   },
 );

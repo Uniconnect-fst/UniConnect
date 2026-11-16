@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { permissionGuard } from './core/guards';
 import { AdminNewClubPage } from './pages/admin-new-club.page';
 import { HomePage } from './pages/home.page';
+import { ManageClubPage } from './pages/manage-club.page';
 import { PlaceholderPage } from './pages/placeholder.page';
 import { SignInPage } from './pages/sign-in.page';
 import { SignUpPage } from './pages/sign-up.page';
@@ -18,8 +19,7 @@ export const routes: Routes = [
   },
   {
     path: 'gerer-mon-club',
-    component: PlaceholderPage,
-    data: { title: 'Gérer mon club', story: 'US08, US10, US11' },
+    component: ManageClubPage,
     canActivate: [permissionGuard('nav:gerer-club')],
   },
   {
