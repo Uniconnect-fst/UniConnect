@@ -7,6 +7,7 @@ describe('postInputSchema (US10)', () => {
       title: 'Réunion',
       content: 'Mardi 18h',
       imageUrl: null,
+      visibility: 'public',
     });
     expect(postInputSchema.safeParse({ title: 'ab', content: 'x' }).success).toBe(false);
     expect(postInputSchema.safeParse({ title: 'Réunion', content: '   ' }).success).toBe(false);
@@ -19,6 +20,12 @@ describe('postInputSchema (US10)', () => {
       'https://exemple.tn/a.png',
     );
     expect(postInputSchema.safeParse({ ...base, imageUrl: 'javascript:alert(1)' }).success).toBe(false);
+  });
+  it('US16 : visibilité « public » par défaut, ou « membres »', () => {
+    const base = { title: 'Réunion', content: 'Mardi' };
+    expect(postInputSchema.parse(base).visibility).toBe('public');
+    expect(postInputSchema.parse({ ...base, visibility: 'membres' }).visibility).toBe('membres');
+    expect(postInputSchema.safeParse({ ...base, visibility: 'prive' }).success).toBe(false);
   });
 });
 

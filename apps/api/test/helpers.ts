@@ -243,6 +243,9 @@ export class FakeMembers implements MemberRepository {
     this.store.rows = this.store.rows.filter((x) => x !== r);
     return true;
   }
+  async isMember(clubId: string, userId: string) {
+    return this.store.rows.some((r) => r.clubId === clubId && r.userId === userId && r.status === 'accepte');
+  }
   async countResponsables(clubId: string) {
     return this.store.rows.filter((r) => r.clubId === clubId && r.status === 'accepte' && r.role === 'responsable')
       .length;

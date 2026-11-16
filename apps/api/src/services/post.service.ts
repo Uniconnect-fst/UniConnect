@@ -1,15 +1,29 @@
-import type { PostDto, PostInput } from '@uniconnect/shared';
+import { canSeeContent, type CurrentUser, type PostDto, type PostInput } from '@uniconnect/shared';
 import { HttpError } from '../lib/http-error.js';
 import type { Deps } from '../types/domain.js';
 
 const notFound = () => new HttpError(404, 'Annonce introuvable', 'NOT_FOUND');
 
-/** US10 : annonces d'un club. */
+/** US10 : annonces d'un club ; US16 : visibilité « public » / « membres ». */
 export class PostService {
-  constructor(private readonly deps: Pick<Deps, 'posts'>) {}
+  constructor(private readonly deps: Pick<Deps, 'posts' | 'members'>) {}
 
+  /** Toutes les annonces (espace « Gérer mon club »). */
   listByClub(clubId: string): Promise<PostDto[]> {
     return this.deps.posts.listByClub(clubId);
+  }
+
+  /**
+   * US16 : annonces visibles par `viewer` (null = visiteur non connecté).
+   * Les annonces « membres » ne sont renvoyées qu'aux membres du club et aux administrateurs.
+   */
+  async listVisible(clubId: string, viewer: CurrentUser | null): Promise<PostDto[]> {
+    const posts = await this.deps.posts.listByClub(clubId);
+    if (posts.every((p) => p.visibility === 'public')) return posts;
+    const isClubMember =
+      !!viewer && (viewer.managedClubIds.includes(clubId) || (await this.deps.members.isMember(clubId, viewer.id)));
+    const reader = viewer ? { ...viewer, isClubMember } : null;
+    return posts.filter((p) => canSeeContent(p.visibility, reader));
   }
 
   create(clubId: string, authorId: string, input: PostInput): Promise<PostDto> {

@@ -1,4 +1,4 @@
-import type { UserRole, UserStatus } from './enums.js';
+import type { UserRole, UserStatus, Visibility } from './enums.js';
 
 /**
  * Source unique des regles de permissions, utilisee par l'API (autorite) et le front (affichage).
@@ -37,4 +37,20 @@ export function can(actor: Actor | null | undefined, action: Action, resource: R
     case 'club:manage':
       return isAdmin || (resource.clubId !== undefined && actor.managedClubIds.includes(resource.clubId));
   }
+}
+
+/** Lecteur d'un contenu de club : null pour un visiteur non connecté. */
+export interface ContentViewer extends Actor {
+  /** Membre accepté du club qui publie le contenu (les responsables en font partie). */
+  isClubMember: boolean;
+}
+
+/**
+ * US16 : un contenu « membres » (annonce, événement) n'est visible que des membres du club,
+ * de ses responsables et des administrateurs ; un contenu « public » l'est de tous.
+ */
+export function canSeeContent(visibility: Visibility, viewer: ContentViewer | null | undefined): boolean {
+  if (visibility === 'public') return true;
+  if (!viewer || viewer.status !== 'actif') return false;
+  return viewer.isClubMember || viewer.role === 'administrateur';
 }

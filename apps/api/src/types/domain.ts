@@ -77,6 +77,8 @@ export interface MemberRepository {
   /** false si le membre n'existe pas (ou plus) dans ce club. */
   remove(clubId: string, memberId: string): Promise<boolean>;
   countResponsables(clubId: string): Promise<number>;
+  /** US16 : l'utilisateur est-il membre accepté (membre ou responsable) de ce club ? */
+  isMember(clubId: string, userId: string): Promise<boolean>;
 }
 
 export interface PostRepository {

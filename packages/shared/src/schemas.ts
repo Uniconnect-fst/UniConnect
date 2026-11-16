@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CLUB_CATEGORIES } from './enums.js';
+import { CLUB_CATEGORIES, VISIBILITIES } from './enums.js';
 
 export const createClubSchema = z.object({
   name: z.string().trim().min(2, 'Nom trop court').max(80, 'Nom trop long'),
@@ -32,6 +32,8 @@ export const postInputSchema = z.object({
     .transform((v) => (v === '' ? null : v))
     .nullish()
     .transform((v) => v ?? null),
+  /** US16 : « membres » = réservée aux membres du club. */
+  visibility: z.enum(VISIBILITIES).default('public'),
 });
 export type PostInput = z.infer<typeof postInputSchema>;
 

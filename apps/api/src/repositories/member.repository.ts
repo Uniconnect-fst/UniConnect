@@ -108,4 +108,15 @@ export class SupabaseMemberRepository implements MemberRepository {
     if (error) throw error;
     return count ?? 0;
   }
+
+  async isMember(clubId: string, userId: string): Promise<boolean> {
+    const { count, error } = await this.db
+      .from('memberships')
+      .select('id', { count: 'exact', head: true })
+      .eq('club_id', clubId)
+      .eq('user_id', userId)
+      .eq('status', 'accepte');
+    if (error) throw error;
+    return (count ?? 0) > 0;
+  }
 }

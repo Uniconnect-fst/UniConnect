@@ -1,4 +1,4 @@
-import type { ClubCategory, MembershipRole, UserRole } from './enums.js';
+import type { ClubCategory, MembershipRole, UserRole, Visibility } from './enums.js';
 
 /** Libellés affichés (français). Les valeurs techniques restent sans accent. */
 export const USER_ROLE_LABELS: Record<UserRole, string> = {
@@ -10,6 +10,11 @@ export const USER_ROLE_LABELS: Record<UserRole, string> = {
 export const MEMBERSHIP_ROLE_LABELS: Record<MembershipRole, string> = {
   membre: 'Membre',
   responsable: 'Responsable',
+};
+
+export const VISIBILITY_LABELS: Record<Visibility, string> = {
+  public: 'Public',
+  membres: 'Membres uniquement',
 };
 
 export const CLUB_CATEGORY_LABELS: Record<ClubCategory, string> = {

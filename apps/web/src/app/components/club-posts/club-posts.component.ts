@@ -13,7 +13,15 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { CAMPUS_TIMEZONE, postInputSchema, type ApiErrorBody, type PostDto } from '@uniconnect/shared';
+import {
+  CAMPUS_TIMEZONE,
+  postInputSchema,
+  VISIBILITIES,
+  VISIBILITY_LABELS,
+  type ApiErrorBody,
+  type PostDto,
+  type Visibility,
+} from '@uniconnect/shared';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
@@ -76,6 +84,24 @@ const dateFormat = new Intl.DateTimeFormat('fr-FR', {
             (ngModelChange)="imageUrl.set($event)"
           />
         </div>
+        <fieldset class="field">
+          <legend>Visibilité</legend>
+          <div class="choices">
+            @for (v of visibilities; track v) {
+              <label class="choice">
+                <input
+                  type="radio"
+                  name="visibility"
+                  [value]="v"
+                  [checked]="visibility() === v"
+                  (change)="visibility.set(v)"
+                />
+                {{ visibilityLabels[v] }}
+              </label>
+            }
+          </div>
+          <p class="hint">« Membres uniquement » : invisible des visiteurs et des étudiants non membres du club.</p>
+        </fieldset>
 
         @if (formError()) {
           <p class="notice error" role="alert">{{ formError() }}</p>
@@ -107,7 +133,12 @@ const dateFormat = new Intl.DateTimeFormat('fr-FR', {
           @for (p of posts(); track p.id) {
             <li class="post" [class.editing]="p.id === editingId()">
               <div class="post-head">
-                <strong>{{ p.title }}</strong>
+                <strong>
+                  {{ p.title }}
+                  @if (p.visibility === 'membres') {
+                    <span class="badge">Membres uniquement</span>
+                  }
+                </strong>
                 <small class="muted">
                   {{ formatDate(p.createdAt) }}
                   @if (p.author) {
@@ -151,6 +182,10 @@ export class ClubPostsComponent {
   protected readonly title = signal('');
   protected readonly content = signal('');
   protected readonly imageUrl = signal('');
+  /** US16 : « public » ou « membres ». */
+  protected readonly visibility = signal<Visibility>('public');
+  protected readonly visibilities = VISIBILITIES;
+  protected readonly visibilityLabels = VISIBILITY_LABELS;
   protected readonly editingId = signal<string | null>(null);
   protected readonly editing = computed(() => this.editingId() !== null);
 
@@ -199,6 +234,7 @@ export class ClubPostsComponent {
     this.title.set(p.title);
     this.content.set(p.content);
     this.imageUrl.set(p.imageUrl ?? '');
+    this.visibility.set(p.visibility);
     this.formError.set(null);
     this.notice.set(null);
     // Le formulaire est en haut de la section : on l'amène à l'écran, sinon « Modifier » semble sans effet.
@@ -220,12 +256,18 @@ export class ClubPostsComponent {
     this.title.set('');
     this.content.set('');
     this.imageUrl.set('');
+    this.visibility.set('public');
     this.formError.set(null);
   }
 
   protected async submit(): Promise<void> {
     if (this.busy()) return;
-    const parsed = postInputSchema.safeParse({ title: this.title(), content: this.content(), imageUrl: this.imageUrl() });
+    const parsed = postInputSchema.safeParse({
+      title: this.title(),
+      content: this.content(),
+      imageUrl: this.imageUrl(),
+      visibility: this.visibility(),
+    });
     if (!parsed.success) {
       this.formError.set(parsed.error.issues[0]?.message ?? 'Saisie invalide.');
       return;

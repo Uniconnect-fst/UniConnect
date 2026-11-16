@@ -1,10 +1,10 @@
-import type { PostDto, PostInput } from '@uniconnect/shared';
+import type { PostDto, PostInput, Visibility } from '@uniconnect/shared';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { PostRepository } from '../types/domain.js';
 
 /** L'auteur est joint par author_id (peut etre null si son compte a ete supprime). */
 const POST_COLUMNS =
-  'id,club_id,title,content,image_url,created_at,updated_at,author:users!author_id(id,first_name,last_name)';
+  'id,club_id,title,content,image_url,visibility,created_at,updated_at,author:users!author_id(id,first_name,last_name)';
 
 interface PostRow {
   id: string;
@@ -12,6 +12,7 @@ interface PostRow {
   title: string;
   content: string;
   image_url: string | null;
+  visibility: Visibility;
   created_at: string;
   updated_at: string;
   author: { id: string; first_name: string; last_name: string } | null;
@@ -24,6 +25,7 @@ function toPost(row: PostRow): PostDto {
     title: row.title,
     content: row.content,
     imageUrl: row.image_url,
+    visibility: row.visibility,
     author: row.author
       ? { id: row.author.id, firstName: row.author.first_name, lastName: row.author.last_name }
       : null,
@@ -49,7 +51,14 @@ export class SupabasePostRepository implements PostRepository {
   async create(clubId: string, authorId: string, input: PostInput): Promise<PostDto> {
     const { data, error } = await this.db
       .from('posts')
-      .insert({ club_id: clubId, author_id: authorId, title: input.title, content: input.content, image_url: input.imageUrl })
+      .insert({
+        club_id: clubId,
+        author_id: authorId,
+        title: input.title,
+        content: input.content,
+        image_url: input.imageUrl,
+        visibility: input.visibility,
+      })
       .select(POST_COLUMNS)
       .single();
     if (error) throw error;
@@ -63,6 +72,7 @@ export class SupabasePostRepository implements PostRepository {
         title: input.title,
         content: input.content,
         image_url: input.imageUrl,
+        visibility: input.visibility,
         updated_at: new Date().toISOString(),
       })
       .eq('id', postId)

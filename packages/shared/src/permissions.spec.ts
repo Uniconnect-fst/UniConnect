@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { can, type Actor } from './permissions.js';
+import { can, canSeeContent, type Actor } from './permissions.js';
 
 const actor = (over: Partial<Actor> = {}): Actor => ({ role: 'etudiant', status: 'actif', managedClubIds: [], ...over });
 
@@ -32,5 +32,25 @@ describe('can()', () => {
   });
   it('enseignant : pas d administration en V1', () => {
     expect(can(actor({ role: 'enseignant' }), 'club:create')).toBe(false);
+  });
+});
+describe('canSeeContent() - US16', () => {
+  const viewer = (over: Partial<Actor> & { isClubMember?: boolean } = {}) => ({ ...actor(over), isClubMember: false, ...over });
+
+  it('un contenu public est visible de tous, même des visiteurs', () => {
+    expect(canSeeContent('public', null)).toBe(true);
+    expect(canSeeContent('public', viewer())).toBe(true);
+  });
+  it('un contenu « membres » est invisible des visiteurs et des non-membres', () => {
+    expect(canSeeContent('membres', null)).toBe(false);
+    expect(canSeeContent('membres', viewer())).toBe(false);
+    expect(canSeeContent('membres', viewer({ role: 'enseignant' }))).toBe(false);
+  });
+  it('visible des membres du club (dont les responsables) et des administrateurs', () => {
+    expect(canSeeContent('membres', viewer({ isClubMember: true }))).toBe(true);
+    expect(canSeeContent('membres', viewer({ role: 'administrateur' }))).toBe(true);
+  });
+  it('jamais pour un compte suspendu', () => {
+    expect(canSeeContent('membres', viewer({ isClubMember: true, status: 'suspendu' }))).toBe(false);
   });
 });

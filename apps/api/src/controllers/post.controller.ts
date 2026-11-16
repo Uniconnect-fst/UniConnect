@@ -31,5 +31,11 @@ export function postController({ posts }: Pick<Services, 'posts'>) {
     res.status(204).end();
   };
 
-  return { list, create, update, remove };
+  /** US16 : annonces d'un club telles que l'utilisateur a le droit de les voir. */
+  const listVisible: RequestHandler = async (req, res) => {
+    const { clubId } = clubIdOf(req);
+    res.json({ posts: await posts.listVisible(clubId, req.user ?? null) });
+  };
+
+  return { list, listVisible, create, update, remove };
 }

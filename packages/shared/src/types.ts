@@ -1,4 +1,4 @@
-import type { ClubCategory, MembershipRole, MembershipStatus, UserRole, UserStatus } from './enums.js';
+import type { ClubCategory, MembershipRole, MembershipStatus, UserRole, UserStatus, Visibility } from './enums.js';
 
 /** Utilisateur courant tel que renvoye par GET /api/me. */
 export interface CurrentUser {
@@ -58,6 +58,8 @@ export interface PostDto {
   title: string;
   content: string;
   imageUrl: string | null;
+  /** US16 : « public » ou « membres » (réservée aux membres du club). */
+  visibility: Visibility;
   author: { id: string; firstName: string; lastName: string } | null;
   createdAt: string;
   updatedAt: string;

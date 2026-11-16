@@ -15,6 +15,7 @@ describe('ClubPostsComponent (US10)', () => {
     title: 'Réunion de rentrée',
     content: 'Mardi 18h, salle B12.',
     imageUrl: null,
+    visibility: 'public',
     author: { id: 'u1', firstName: 'Rania', lastName: 'Ben Ali' },
     createdAt: '2026-11-10T09:00:00Z',
     updatedAt: '2026-11-10T09:00:00Z',
@@ -80,6 +81,7 @@ describe('ClubPostsComponent (US10)', () => {
       title: 'Atelier Arduino',
       content: 'Jeudi 14h.',
       imageUrl: 'https://exemple.tn/arduino.png',
+      visibility: 'public',
     });
     req.flush({
       post: {
@@ -93,10 +95,29 @@ describe('ClubPostsComponent (US10)', () => {
     await settle();
 
     expect(text()).toContain('Annonce publiée.');
-    const titles = [...el.querySelectorAll('.post strong')].map((s) => s.textContent);
+    const titles = [...el.querySelectorAll('.post strong')].map((s) => s.textContent?.trim());
     expect(titles).toEqual(['Atelier Arduino', 'Réunion de rentrée']);
     expect(el.querySelector<HTMLImageElement>('.post-image')!.src).toBe('https://exemple.tn/arduino.png');
     expect(el.querySelector<HTMLInputElement>('#post-title')!.value).toBe('');
+  });
+
+  it('US16 : publie une annonce réservée aux membres, signalée dans la liste', async () => {
+    const { http, el, text, type, submit, settle } = await setup([]);
+    await type('#post-title', 'Réunion interne');
+    await type('#post-content', 'Bilan du semestre.');
+    const membres = el.querySelector<HTMLInputElement>('input[name="visibility"][value="membres"]')!;
+    membres.click();
+    await settle();
+    await submit();
+
+    const req = http.expectOne(postsUrl);
+    expect(req.request.body).toMatchObject({ title: 'Réunion interne', visibility: 'membres' });
+    req.flush({ post: { ...reunion, id: 'c2', title: 'Réunion interne', visibility: 'membres' } });
+    await settle();
+    expect(el.querySelector('.post .badge')?.textContent).toContain('Membres uniquement');
+    // Le formulaire repart sur « Public ».
+    expect(el.querySelector<HTMLInputElement>('input[name="visibility"][value="public"]')!.checked).toBe(true);
+    expect(text()).toContain('Annonce publiée.');
   });
 
   it('valide la saisie avant l’envoi', async () => {
@@ -126,7 +147,12 @@ describe('ClubPostsComponent (US10)', () => {
     await submit();
     const req = http.expectOne(`${postsUrl}/${reunion.id}`);
     expect(req.request.method).toBe('PUT');
-    expect(req.request.body).toEqual({ title: 'Réunion reportée', content: reunion.content, imageUrl: null });
+    expect(req.request.body).toEqual({
+      title: 'Réunion reportée',
+      content: reunion.content,
+      imageUrl: null,
+      visibility: 'public',
+    });
     req.flush({ post: { ...reunion, title: 'Réunion reportée', updatedAt: '2026-11-11T10:00:00Z' } });
     await settle();
 
