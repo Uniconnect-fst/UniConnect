@@ -3,7 +3,11 @@ import { z } from 'zod';
 const schema = z.object({
   PORT: z.coerce.number().int().positive().default(3000),
   WEB_ORIGIN: z.string().url().default('http://localhost:4200'),
-  SUPABASE_URL: z.string().url(),
+  /** URL du projet ; « …/rest/v1/ » (copiée depuis le tableau de bord) est ramenée à la racine. */
+  SUPABASE_URL: z
+    .string()
+    .url()
+    .transform((v) => v.replace(/\/rest\/v1\/?$/, '').replace(/\/+$/, '')),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
   CLERK_PUBLISHABLE_KEY: z.string().min(1),
   CLERK_SECRET_KEY: z.string().min(1),
