@@ -6,6 +6,7 @@ import { createSupabase } from './lib/supabase.js';
 import {
   SupabaseClubRepository,
   SupabaseMembershipRepository,
+  SupabasePostRepository,
   SupabaseUserRepository,
 } from './repositories/supabase.js';
 
@@ -19,6 +20,7 @@ const app = createApp(
     users: new SupabaseUserRepository(db),
     clubs: new SupabaseClubRepository(db),
     memberships: new SupabaseMembershipRepository(db),
+    posts: new SupabasePostRepository(db),
     adminEmails: new Set(env.ADMIN_EMAILS),
   },
 );

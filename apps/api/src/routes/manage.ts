@@ -1,4 +1,4 @@
-import { decideMembershipSchema } from '@uniconnect/shared';
+import { decideMembershipSchema, postInputSchema } from '@uniconnect/shared';
 import { Router } from 'express';
 import { z } from 'zod';
 import { requirePermission } from '../auth/middleware.js';
@@ -47,6 +47,40 @@ export function manageRouter(deps: Deps): Router {
       res.json({ request: result });
     },
   );
+
+  // US10 : annonces du club
+  const postIdOf = (req: { params: Record<string, unknown> }): string => {
+    const parsed = idParam.safeParse(req.params['postId']);
+    if (!parsed.success) throw new HttpError(400, 'Annonce invalide', 'VALIDATION');
+    return parsed.data;
+  };
+  const postNotFound = () => new HttpError(404, 'Annonce introuvable', 'NOT_FOUND');
+
+  router.get('/manage/clubs/:clubId/posts', requirePermission('club:manage', clubIdOf), async (req, res) => {
+    const { clubId } = clubIdOf(req);
+    res.json({ posts: await deps.posts.listByClub(clubId) });
+  });
+
+  router.post('/manage/clubs/:clubId/posts', requirePermission('club:manage', clubIdOf), async (req, res) => {
+    const { clubId } = clubIdOf(req);
+    const input = postInputSchema.parse(req.body);
+    res.status(201).json({ post: await deps.posts.create(clubId, req.user!.id, input) });
+  });
+
+  router.put('/manage/clubs/:clubId/posts/:postId', requirePermission('club:manage', clubIdOf), async (req, res) => {
+    const { clubId } = clubIdOf(req);
+    const postId = postIdOf(req);
+    const input = postInputSchema.parse(req.body);
+    const post = await deps.posts.update(clubId, postId, input);
+    if (post === 'not_found') throw postNotFound();
+    res.json({ post });
+  });
+
+  router.delete('/manage/clubs/:clubId/posts/:postId', requirePermission('club:manage', clubIdOf), async (req, res) => {
+    const { clubId } = clubIdOf(req);
+    if (!(await deps.posts.delete(clubId, postIdOf(req)))) throw postNotFound();
+    res.status(204).end();
+  });
 
   return router;
 }

@@ -1,4 +1,12 @@
-import type { ClubDto, CurrentUser, MembershipRequestDto, StudentSummary, UserRole } from '@uniconnect/shared';
+import type {
+  ClubDto,
+  CurrentUser,
+  MembershipRequestDto,
+  PostDto,
+  PostInput,
+  StudentSummary,
+  UserRole,
+} from '@uniconnect/shared';
 import { createApp } from '../src/app.js';
 import type {
   ClubRepository,
@@ -7,6 +15,7 @@ import type {
   MembershipDecision,
   MembershipRepository,
   NewClub,
+  PostRepository,
   UserRepository,
 } from '../src/domain.js';
 
@@ -108,11 +117,53 @@ export class FakeMemberships implements MembershipRepository {
   }
 }
 
+export class FakePosts implements PostRepository {
+  posts: PostDto[] = [];
+  private clock = Date.parse('2026-11-01T08:00:00Z');
+  constructor(private readonly users: FakeUsers) {}
+
+  /** Horloge croissante : l'ordre « plus récente d'abord » reste déterministe. */
+  private now() {
+    this.clock += 60_000;
+    return new Date(this.clock).toISOString();
+  }
+
+  async listByClub(clubId: string) {
+    return this.posts.filter((p) => p.clubId === clubId).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+  async create(clubId: string, authorId: string, input: PostInput) {
+    const u = this.users.users.find((x) => x.id === authorId)!;
+    const at = this.now();
+    const post: PostDto = {
+      id: crypto.randomUUID(),
+      clubId,
+      ...input,
+      author: { id: u.id, firstName: u.firstName, lastName: u.lastName },
+      createdAt: at,
+      updatedAt: at,
+    };
+    this.posts.push(post);
+    return post;
+  }
+  async update(clubId: string, postId: string, input: PostInput) {
+    const post = this.posts.find((p) => p.id === postId && p.clubId === clubId);
+    if (!post) return 'not_found' as const;
+    Object.assign(post, input, { updatedAt: this.now() });
+    return post;
+  }
+  async delete(clubId: string, postId: string) {
+    const before = this.posts.length;
+    this.posts = this.posts.filter((p) => !(p.id === postId && p.clubId === clubId));
+    return this.posts.length < before;
+  }
+}
+
 /** Jeton de test : `Bearer <clerkId>` ; profils Clerk declares via `profiles`. */
 export function setup(profiles: Record<string, Partial<Identity>> = {}, adminEmails: string[] = []) {
   const users = new FakeUsers();
   const clubs = new FakeClubs(users);
   const memberships = new FakeMemberships(users);
+  const posts = new FakePosts(users);
   const deps: Deps = {
     identity: {
       async getClerkId(req) {
@@ -133,7 +184,8 @@ export function setup(profiles: Record<string, Partial<Identity>> = {}, adminEma
     users,
     clubs,
     memberships,
+    posts,
     adminEmails: new Set(adminEmails),
   };
-  return { app: createApp({ webOrigin: 'http://localhost:4200' }, deps), users, clubs, memberships };
+  return { app: createApp({ webOrigin: 'http://localhost:4200' }, deps), users, clubs, memberships, posts };
 }

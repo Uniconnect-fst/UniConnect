@@ -41,6 +41,18 @@ export interface MembershipRequestDto {
   student: StudentSummary & { filiere: string | null; niveau: string | null };
 }
 
+/** US10 : annonce publiée par les responsables d'un club. */
+export interface PostDto {
+  id: string;
+  clubId: string;
+  title: string;
+  content: string;
+  imageUrl: string | null;
+  author: { id: string; firstName: string; lastName: string } | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 /** Corps d'erreur uniforme de l'API. */
 export interface ApiErrorBody {
   error: { code: string; message: string; details?: unknown };

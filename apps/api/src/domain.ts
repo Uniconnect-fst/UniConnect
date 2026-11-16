@@ -3,6 +3,8 @@ import type {
   CurrentUser,
   DecideMembershipInput,
   MembershipRequestDto,
+  PostDto,
+  PostInput,
   StudentSummary,
   UserRole,
 } from '@uniconnect/shared';
@@ -64,11 +66,22 @@ export interface MembershipRepository {
   ): Promise<MembershipRequestDto | 'not_found' | 'already_decided'>;
 }
 
+export interface PostRepository {
+  /** US10 : annonces non masquées d'un club, de la plus récente à la plus ancienne. */
+  listByClub(clubId: string): Promise<PostDto[]>;
+  create(clubId: string, authorId: string, input: PostInput): Promise<PostDto>;
+  /** 'not_found' si l'annonce n'existe pas dans ce club. */
+  update(clubId: string, postId: string, input: PostInput): Promise<PostDto | 'not_found'>;
+  /** false si l'annonce n'existe pas dans ce club. */
+  delete(clubId: string, postId: string): Promise<boolean>;
+}
+
 export interface Deps {
   identity: IdentityProvider;
   users: UserRepository;
   clubs: ClubRepository;
   memberships: MembershipRepository;
+  posts: PostRepository;
   /** E-mails promus administrateur a leur premiere connexion (amorcage). */
   adminEmails: ReadonlySet<string>;
 }

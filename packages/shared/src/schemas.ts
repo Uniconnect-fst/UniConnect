@@ -20,6 +20,21 @@ export const decideMembershipSchema = z.object({
 });
 export type DecideMembershipInput = z.infer<typeof decideMembershipSchema>;
 
+/** US10 : annonce d'un club (titre, contenu, image facultative donnée par son adresse). */
+export const postInputSchema = z.object({
+  title: z.string().trim().min(3, 'Titre trop court').max(120, 'Titre trop long'),
+  content: z.string().trim().min(1, 'Contenu obligatoire').max(5000, 'Contenu trop long'),
+  imageUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .refine((v) => v === '' || /^https?:\/\/\S+$/i.test(v), "Adresse d'image invalide (http:// ou https://)")
+    .transform((v) => (v === '' ? null : v))
+    .nullish()
+    .transform((v) => v ?? null),
+});
+export type PostInput = z.infer<typeof postInputSchema>;
+
 /** "Club Robotique" -> "club-robotique" (accents retires, URL lisible). */
 export function slugify(value: string): string {
   return value

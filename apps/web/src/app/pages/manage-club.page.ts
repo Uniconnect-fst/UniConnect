@@ -9,6 +9,7 @@ import {
 } from '@uniconnect/shared';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { ClubPostsComponent } from './club-posts.component';
 
 type Decision = 'accepte' | 'refuse';
 
@@ -18,9 +19,10 @@ const dateFormat = new Intl.DateTimeFormat('fr-FR', {
   timeZone: CAMPUS_TIMEZONE,
 });
 
-/** « Gérer mon club » — US08 : demandes d'adhésion en attente (accepter / refuser). */
+/** « Gérer mon club » — US08 : demandes d'adhésion ; US10 : annonces du club. */
 @Component({
   selector: 'app-manage-club-page',
+  imports: [ClubPostsComponent],
   template: `
     <section class="page">
       <header class="page-head">
@@ -106,6 +108,8 @@ const dateFormat = new Intl.DateTimeFormat('fr-FR', {
             </ul>
           }
         </section>
+
+        <app-club-posts [clubId]="club()!.id" />
       } @else if (!clubsError() && clubsLoaded()) {
         <div class="card empty">
           <p>Vous ne gérez aucun club pour le moment.</p>

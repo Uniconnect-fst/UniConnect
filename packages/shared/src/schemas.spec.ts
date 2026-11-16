@@ -1,5 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { decideMembershipSchema } from './schemas.js';
+import { decideMembershipSchema, postInputSchema } from './schemas.js';
+
+describe('postInputSchema (US10)', () => {
+  it('titre et contenu obligatoires, espaces retirés', () => {
+    expect(postInputSchema.parse({ title: '  Réunion  ', content: ' Mardi 18h ' })).toEqual({
+      title: 'Réunion',
+      content: 'Mardi 18h',
+      imageUrl: null,
+    });
+    expect(postInputSchema.safeParse({ title: 'ab', content: 'x' }).success).toBe(false);
+    expect(postInputSchema.safeParse({ title: 'Réunion', content: '   ' }).success).toBe(false);
+  });
+  it('image facultative : vide ou absente = null, sinon adresse http(s)', () => {
+    const base = { title: 'Réunion', content: 'Mardi' };
+    expect(postInputSchema.parse({ ...base, imageUrl: '' }).imageUrl).toBeNull();
+    expect(postInputSchema.parse({ ...base, imageUrl: null }).imageUrl).toBeNull();
+    expect(postInputSchema.parse({ ...base, imageUrl: 'https://exemple.tn/a.png' }).imageUrl).toBe(
+      'https://exemple.tn/a.png',
+    );
+    expect(postInputSchema.safeParse({ ...base, imageUrl: 'javascript:alert(1)' }).success).toBe(false);
+  });
+});
 
 describe('decideMembershipSchema (US08)', () => {
   it('accepte uniquement accepte / refuse', () => {
