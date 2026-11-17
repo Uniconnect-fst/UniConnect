@@ -74,6 +74,21 @@ type Notice = { kind: 'success' | 'error'; text: string };
           </div>
         </header>
 
+        <dl class="stats" aria-label="Le club en chiffres">
+          <div class="stat">
+            <dt>Membres</dt>
+            <dd>{{ p.club.memberCount }}</dd>
+          </div>
+          <div class="stat">
+            <dt>Événements à venir</dt>
+            <dd>{{ p.events.length }}</dd>
+          </div>
+          <div class="stat">
+            <dt>Annonces</dt>
+            <dd>{{ p.posts.length }}</dd>
+          </div>
+        </dl>
+
         <div class="club-layout">
           <div class="stack">
             <section class="stack" aria-labelledby="about-title">

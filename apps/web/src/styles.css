@@ -1,23 +1,26 @@
 /*
- * UniConnect — identité « journal du campus ».
- * Titres en serif (Newsreader), interface en Instrument Sans, fond papier, encre bleu nuit du logo.
- * Les contenus sont des listes réglées (filets), pas des cartes : une seule boîte par page, celle de l'action.
+ * UniConnect - identité de la maquette présentée dans le pitch.
+ * Fond crème, bleu pervenche et rose, cartes blanches arrondies, boutons en pilule, texte en Source Sans 3.
  */
 :root {
-  --paper: #f6f4ee;
+  --paper: #f3e9d6;
   --surface: #ffffff;
-  --ink: #14213d;
-  --navy: #0b2a6f;
-  --blue: #0a4fd6;
-  --muted: #5f6470;
-  --rule: #d9d4c7;
-  --rule-strong: #b9b3a4;
-  --tint: #ebeef7;
+  --ink: #1c2541;
+  --navy: #3a5ba9;
+  --blue: #3a5ba9;
+  --muted: #5d6479;
+  --rule: #e6dac3;
+  --rule-strong: #d3c5a8;
+  --tint: #dde7fb;
   --red: #a8321f;
   --red-tint: #f9ece8;
   --green: #1f6f4a;
   --green-tint: #e8f3ec;
   --saffron: #9a6700;
+  --periwinkle: #9db8ed;
+  --pink: #fb98a8;
+  --pink-dark: #f47d91;
+  --lime: #e1e06c;
   /* Alias conservés pour les composants existants. */
   --accent: var(--blue);
   --accent-dark: var(--navy);
@@ -29,8 +32,8 @@
   --danger-soft: var(--red-tint);
   --success: var(--green);
   --success-soft: var(--green-tint);
-  --serif: 'Newsreader', 'Iowan Old Style', Georgia, serif;
-  --sans: 'Instrument Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --serif: 'Source Sans 3', 'Segoe UI', system-ui, sans-serif;
+  --sans: 'Source Sans 3', 'Segoe UI', system-ui, -apple-system, sans-serif;
   font-family: var(--sans);
   color: var(--ink);
   line-height: 1.55;
@@ -40,7 +43,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); min-height: 100vh; }
 app-root { display: flex; flex-direction: column; min-height: 100vh; }
-h1, h2 { font-family: var(--serif); font-weight: 600; color: var(--navy); margin: 0; }
+h1, h2 { font-family: var(--serif); font-weight: 700; color: var(--ink); margin: 0; }
 h1 { font-size: 2.25rem; line-height: 1.1; letter-spacing: -0.015em; }
 h2 { font-size: 1.4rem; line-height: 1.2; }
 h3 { font-size: 1rem; margin: 0; }
@@ -275,6 +278,107 @@ textarea { resize: vertical; }
 .row-skeleton { height: 4.5rem; }
 .banner-skeleton { height: 9rem; }
 @keyframes shimmer { to { background-position: -200% 0; } }
+
+/* ------------------------------------------------------------------ */
+/* Habillage de la maquette : cartes blanches arrondies, pilules, rose */
+/* ------------------------------------------------------------------ */
+
+/* En-tête : barre blanche arrondie, lien actif en pilule pervenche */
+.topbar { background: transparent; border-bottom: 0; padding: 0.75rem 1rem 0; }
+.topbar-inner { background: var(--surface); border-radius: 1.1rem; box-shadow: 0 1px 0 rgba(28, 37, 65, 0.04), 0 6px 18px rgba(28, 37, 65, 0.06); padding: 0 1.25rem; min-height: 3.5rem; gap: 1.25rem; }
+.brand { color: var(--navy); font-weight: 800; }
+.topbar nav { align-self: center; gap: 0.35rem; }
+.topbar nav a { border: 0; padding: 0.45rem 1rem; border-radius: 999px; font-weight: 600; }
+.topbar nav a:hover { background: var(--tint); color: var(--navy); }
+.topbar nav a.active { background: var(--periwinkle); color: var(--ink); }
+.footer { border-top: 1px solid var(--rule-strong); }
+
+/* Étiquettes */
+.badge, .role { border-radius: 999px; padding: 0.1rem 0.55rem; }
+.role.responsable { background: var(--tint); }
+.chip.category::before { border-radius: 50%; }
+
+/* Boutons en pilule : rose pour l'action principale, contour bleu pour le reste */
+.btn { border-radius: 999px; font-weight: 700; }
+.btn.primary { background: var(--pink); color: var(--ink); }
+.btn.primary:hover:not(:disabled) { background: var(--pink-dark); color: var(--ink); }
+.btn.ghost { color: var(--navy); border: 1.5px solid var(--navy); }
+.btn.ghost:hover:not(:disabled) { background: var(--navy); color: #fff; }
+.btn.link { color: var(--navy); }
+.btn.danger { border-radius: 999px; }
+
+/* Panneaux et formulaires */
+.panel { border: 0; border-radius: 1rem; box-shadow: 0 1px 0 rgba(28, 37, 65, 0.04), 0 6px 18px rgba(28, 37, 65, 0.06); }
+.post-form, .report-form { border-radius: 0.9rem; border: 0; box-shadow: 0 6px 18px rgba(28, 37, 65, 0.06); }
+input, textarea, select { border-radius: 0.6rem; border-color: var(--rule-strong); }
+.card.empty { border-left-color: var(--periwinkle); }
+
+/* Annuaire (US03) : recherche en pilule, filtres en pilules, cartes blanches sur trois colonnes */
+.search { max-width: 22rem; }
+.search svg { left: 1rem; }
+.search input, .search input:focus { padding: 0.7rem 1rem 0.7rem 2.6rem; border: 0; border-radius: 999px; background: var(--surface); font-size: 1rem; box-shadow: 0 6px 18px rgba(28, 37, 65, 0.07); }
+.search input:focus { outline: 2px solid var(--navy); outline-offset: 1px; }
+.toolbar { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+.chips { gap: 0.6rem; }
+.chip-btn { padding: 0.4rem 1.1rem; border: 0; border-radius: 999px; background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 1px 0 rgba(28, 37, 65, 0.05); }
+.chip-btn:hover { background: var(--tint); color: var(--ink); }
+.chip-btn.active { background: var(--navy); color: #fff; }
+.club-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; border-bottom: 0; }
+.club-card { grid-template-columns: none; align-content: start; align-items: stretch; gap: 0.8rem; padding: 1.1rem 1.2rem; background: var(--surface); border: 0; border-radius: 1rem; box-shadow: 0 1px 0 rgba(28, 37, 65, 0.04), 0 8px 22px rgba(28, 37, 65, 0.07); transition: transform 0.15s, box-shadow 0.15s; }
+.club-card:hover { transform: translateY(-2px); box-shadow: 0 1px 0 rgba(28, 37, 65, 0.04), 0 12px 28px rgba(28, 37, 65, 0.12); }
+.club-card:hover .club-card-name { text-decoration: none; color: var(--navy); }
+.club-card-head { display: flex; align-items: center; gap: 0.8rem; min-width: 0; }
+.club-card-name { font-family: var(--sans); font-size: 1.1rem; font-weight: 700; color: var(--ink); }
+.club-card-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; min-height: 2.8em; line-height: 1.4; }
+.club-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: auto; }
+.club-card-foot .btn { pointer-events: none; }
+.club-avatar { width: 2.75rem; height: 2.75rem; border: 0; border-radius: 0.7rem; background: var(--tint); font-family: var(--sans); font-weight: 800; font-size: 0.95rem; color: var(--ink); }
+.club-avatar.large { width: 5rem; height: 5rem; border-radius: 1rem; background: var(--surface); border: 3px solid var(--ink); font-size: 1.7rem; }
+[data-category='tech'] .club-avatar:not(.large), [data-category='science'] .club-avatar:not(.large) { background: var(--periwinkle); }
+[data-category='culture'] .club-avatar:not(.large), [data-category='arts'] .club-avatar:not(.large) { background: var(--pink); }
+[data-category='sport'] .club-avatar:not(.large), [data-category='social'] .club-avatar:not(.large) { background: var(--lime); }
+[data-category='autre'] .club-avatar:not(.large) { background: var(--rule); }
+
+/* Page d'un club (US04) : bandeau pervenche, trois chiffres, colonne latérale */
+.club-header { padding: 1.5rem; border: 0; border-radius: 1.1rem; background: var(--periwinkle); }
+.club-banner { height: 11rem; margin: -1.5rem -1.5rem 0; border-radius: 1.1rem 1.1rem 0 0; }
+.club-title h1 { font-size: clamp(1.7rem, 3.6vw, 2.4rem); }
+.club-header .chip, .club-header .muted { color: var(--ink); }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 0; }
+.stat { display: grid; justify-items: center; gap: 0.1rem; padding: 1rem; background: var(--surface); border-radius: 1rem; box-shadow: 0 6px 18px rgba(28, 37, 65, 0.06); }
+.stat dd { margin: 0; order: -1; font-size: 2rem; font-weight: 800; line-height: 1.1; color: var(--ink); }
+.stat dt { font-size: 0.85rem; color: var(--muted); }
+.post, .request, .member { padding: 1rem 1.2rem; background: var(--surface); border: 0; border-radius: 0.9rem; margin-bottom: 0.7rem; box-shadow: 0 4px 14px rgba(28, 37, 65, 0.05); }
+.posts { display: block; }
+.post-head strong { color: var(--ink); font-family: var(--sans); font-weight: 700; }
+
+/* Accueil (US06) et Mon espace (US13) */
+.front { border-bottom: 0; padding-bottom: 1rem; }
+.front-lead h1 em { color: var(--navy); font-style: normal; font-weight: 800; }
+.front-programme { padding: 1.25rem 1.4rem; border: 0; border-radius: 1.1rem; background: var(--surface); box-shadow: 0 8px 22px rgba(28, 37, 65, 0.07); }
+.ranking { gap: 0.7rem; column-gap: 1.1rem; }
+.ranking li { list-style: none; }
+.ranking a { padding: 0.9rem 1.1rem; background: var(--surface); border: 0; border-radius: 0.9rem; box-shadow: 0 4px 14px rgba(28, 37, 65, 0.05); }
+.ranking a:hover .rank-name { text-decoration: none; color: var(--navy); }
+.rank-n { font-family: var(--sans); font-weight: 800; color: var(--periwinkle); }
+.rank-name { font-family: var(--sans); font-weight: 700; color: var(--ink); }
+.rows .row { padding: 0.9rem 1.1rem; background: var(--surface); border: 0; border-radius: 0.9rem; margin-bottom: 0.6rem; box-shadow: 0 4px 14px rgba(28, 37, 65, 0.05); }
+.date-block span, .agenda-title { font-family: var(--sans); font-weight: 800; color: var(--ink); }
+.agenda-title { font-weight: 700; }
+.agenda-title:hover { color: var(--navy); }
+.tabs a.active { color: var(--ink); border-bottom-color: var(--navy); }
+
+@media (max-width: 75rem) {
+  .club-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 40rem) {
+  .club-grid { grid-template-columns: 1fr; }
+  .stats { gap: 0.6rem; }
+  .stat { padding: 0.75rem 0.4rem; }
+  .stat dd { font-size: 1.5rem; }
+  .club-card { grid-template-columns: none; }
+  .topbar { padding: 0.5rem 0.5rem 0; }
+}
 
 @media (max-width: 60rem) {
   .front { grid-template-columns: 1fr; gap: 2rem; }
