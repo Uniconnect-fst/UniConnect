@@ -137,6 +137,8 @@ export interface EventRepository {
    * Masqué ou club désactivé : null, sauf `includeHidden` (administrateurs).
    */
   findWithClub(eventId: string, options?: { includeHidden?: boolean }): Promise<AgendaEventDto | null>;
+  /** US13 : plusieurs événements avec leur club en une seule requête ; les masqués et ceux d'un club désactivé sont omis. */
+  findManyWithClub(eventIds: string[]): Promise<AgendaEventDto[]>;
   /**
    * US12 : inscription atomique (vérifications et insertion dans la même transaction,
    * pour ne jamais dépasser la capacité, même avec des inscriptions simultanées).

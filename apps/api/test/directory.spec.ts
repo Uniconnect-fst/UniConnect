@@ -273,6 +273,21 @@ describe('US13 - Mon espace', () => {
     expect(res.body.events[0].club).toMatchObject({ slug: 'theatre-etudiant' });
   });
 
+  it('charge les événements en une seule requête, quel que soit le nombre d’inscriptions', async () => {
+    const { app, robotique, events } = await withClubs();
+    for (let i = 1; i <= 5; i += 1) {
+      const event = (
+        await request(app).post(`/api/manage/clubs/${robotique.id}/events`).set(auth('rania')).send(eventIn(i + 1))
+      ).body.event;
+      await request(app).post(`/api/events/${event.id}/registration`).set(auth('sami'));
+    }
+    events.findManyCalls = 0;
+
+    const res = await request(app).get('/api/me/space').set(auth('sami'));
+    expect(res.body.events).toHaveLength(5);
+    expect(events.findManyCalls).toBe(1);
+  });
+
   it('une demande refusée reste affichée avec son statut', async () => {
     const { app, theatre } = await withClubs();
     const created = await request(app).post(`/api/clubs/${theatre.id}/membership`).set(auth('nour')).send({});

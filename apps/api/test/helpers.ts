@@ -412,6 +412,15 @@ export class FakeEvents implements EventRepository {
     return event && this.isShown(event, includeHidden) ? this.withClub(event) : null;
   }
 
+  /** Nombre d'appels à findManyWithClub, pour vérifier qu'une page ne fait pas une requête par événement. */
+  findManyCalls = 0;
+  async findManyWithClub(eventIds: string[]) {
+    this.findManyCalls += 1;
+    return this.events
+      .filter((e) => eventIds.includes(e.id) && this.isShown(e, false))
+      .map((e) => this.withClub(e));
+  }
+
   /** Inscrits par événement (table event_registrations). */
   registrations = new Map<string, Set<string>>();
 

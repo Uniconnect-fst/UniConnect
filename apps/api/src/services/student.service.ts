@@ -1,5 +1,4 @@
 import type {
-  AgendaEventDto,
   CurrentUser,
   MembershipWithdrawalDto,
   MyMembershipDto,
@@ -64,8 +63,8 @@ export class StudentService {
       this.deps.directory.registeredEventIds(student.id),
     ]);
     const now = Date.now();
-    const events = (await Promise.all(eventIds.map((id) => this.deps.events.findWithClub(id))))
-      .filter((e): e is AgendaEventDto => e !== null && Date.parse(e.endsAt) > now)
+    const events = (await this.deps.events.findManyWithClub(eventIds))
+      .filter((e) => Date.parse(e.endsAt) > now)
       .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
 
     return {
