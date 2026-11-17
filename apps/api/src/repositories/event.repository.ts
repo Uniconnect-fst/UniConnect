@@ -154,6 +154,18 @@ export class SupabaseEventRepository implements EventRepository {
     return data ? toAgendaEvent(data as unknown as AgendaRow) : null;
   }
 
+  async findManyWithClub(eventIds: string[]): Promise<AgendaEventDto[]> {
+    if (eventIds.length === 0) return [];
+    const { data, error } = await this.db
+      .from('events')
+      .select(AGENDA_COLUMNS)
+      .in('id', eventIds)
+      .eq('is_hidden', false)
+      .eq('clubs.is_active', true);
+    if (error) throw error;
+    return ((data ?? []) as unknown as AgendaRow[]).map(toAgendaEvent);
+  }
+
   async register(eventId: string, userId: string): Promise<RegistrationResult> {
     // Fonction SQL `register_for_event` : verrouille l'événement, vérifie puis insère (voir la migration initiale).
     const { error } = await this.db.rpc('register_for_event', { p_event_id: eventId, p_user_id: userId });
