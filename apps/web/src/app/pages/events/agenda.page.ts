@@ -5,7 +5,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { agendaQuerySchema, type AgendaEventDto, type AgendaPageDto } from '@uniconnect/shared';
 import { firstValueFrom, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { formatEventDate, placesLabel, remainingPlaces } from './event-format';
+import { eventDay, eventMonth, formatEventDate, placesLabel, remainingPlaces } from './event-format';
 
 /** US05 : agenda des événements à venir, triés par date et paginés (`/evenements?page=2`). */
 @Component({
@@ -29,11 +29,15 @@ import { formatEventDate, placesLabel, remainingPlaces } from './event-format';
       } @else {
         <ul class="agenda">
           @for (e of events(); track e.id) {
-            <li class="card agenda-item" [class.cancelled]="e.status === 'annule'">
+            <li class="card agenda-item event-row" [class.cancelled]="e.status === 'annule'">
+              <div class="date-block" aria-hidden="true">
+                <span>{{ day(e.startsAt) }}</span>
+                <small>{{ month(e.startsAt) }}</small>
+              </div>
               <div class="post-head">
                 <a class="agenda-title" [routerLink]="['/evenements', e.id]">{{ e.title }}</a>
                 <small class="muted">{{ formatDate(e.startsAt) }} · {{ e.location }}</small>
-                <small class="muted">Organisé par {{ e.club.name }}</small>
+                <small class="muted">Organisé par <a class="quiet-link" [routerLink]="['/clubs', e.club.slug]">{{ e.club.name }}</a></small>
               </div>
               <div class="agenda-tags">
                 @if (e.status === 'annule') {
@@ -94,6 +98,8 @@ export class AgendaPage {
   protected readonly error = signal<string | null>(null);
 
   protected readonly formatDate = formatEventDate;
+  protected readonly day = eventDay;
+  protected readonly month = eventMonth;
   protected readonly remaining = remainingPlaces;
   protected readonly places = placesLabel;
 

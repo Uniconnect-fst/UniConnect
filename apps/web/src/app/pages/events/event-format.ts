@@ -22,3 +22,11 @@ export function placesLabel(event: Pick<EventDto, 'capacity' | 'registeredCount'
   if (left === 0) return 'Complet';
   return left === 1 ? '1 place restante' : `${left} places restantes`;
 }
+
+const dayOnly = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', timeZone: CAMPUS_TIMEZONE });
+const monthOnly = new Intl.DateTimeFormat('fr-FR', { month: 'short', timeZone: CAMPUS_TIMEZONE });
+/** « 18 » : jour du mois, à l'heure du campus (pastille de date). */
+export const eventDay = (iso: string): string => dayOnly.format(new Date(iso));
+
+/** « nov. » : mois abrégé, à l'heure du campus (pastille de date). */
+export const eventMonth = (iso: string): string => monthOnly.format(new Date(iso));

@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { CLUB_CATEGORY_LABELS, type ClubDto, type MembershipRequestDto } from '@uniconnect/shared';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -13,14 +14,14 @@ type Decision = 'accepte' | 'refuse';
 /** « Gérer mon club » — US08 : demandes d'adhésion ; US09 : membres ; US10 : annonces ; US11 : événements du club. */
 @Component({
   selector: 'app-manage-club-page',
-  imports: [ClubEventsComponent, ClubMembersComponent, ClubPostsComponent],
+  imports: [RouterLink, ClubEventsComponent, ClubMembersComponent, ClubPostsComponent],
   template: `
     <section class="page">
       <header class="page-head">
         <p class="eyebrow">Gérer mon club</p>
         <h1>{{ club()?.name ?? 'Mes clubs' }}</h1>
         @if (club(); as c) {
-          <p class="muted">{{ categoryLabels[c.category] }} · <code>/clubs/{{ c.slug }}</code></p>
+          <p class="muted">{{ categoryLabels[c.category] }} · <a [routerLink]="['/clubs', c.slug]">Voir la page publique du club</a></p>
         }
       </header>
 

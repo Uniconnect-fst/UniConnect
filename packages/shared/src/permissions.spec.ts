@@ -84,3 +84,18 @@ describe('report:handle - US22', () => {
     expect(can(actor({ role: 'administrateur', status: 'suspendu' }), 'report:handle')).toBe(false);
   });
 });
+
+describe('US07 - membership:request', () => {
+  const actor = (role: 'etudiant' | 'enseignant' | 'administrateur', status: 'actif' | 'suspendu' = 'actif') => ({
+    role,
+    status,
+    managedClubIds: [],
+  });
+  it('réservé aux étudiants actifs', () => {
+    expect(can(actor('etudiant'), 'membership:request')).toBe(true);
+    expect(can(actor('enseignant'), 'membership:request')).toBe(false);
+    expect(can(actor('administrateur'), 'membership:request')).toBe(false);
+    expect(can(actor('etudiant', 'suspendu'), 'membership:request')).toBe(false);
+    expect(can(null, 'membership:request')).toBe(false);
+  });
+});

@@ -1,6 +1,7 @@
 import type {
   ClubCategory,
   MembershipRole,
+  MembershipStatus,
   ReportReason,
   ReportStatus,
   ReportTargetType,
@@ -68,4 +69,11 @@ export const CLUB_CATEGORY_LABELS: Record<ClubCategory, string> = {
   social: 'Social et solidarité',
   science: 'Sciences',
   autre: 'Autre',
+};
+
+/** US13 : statut d'une demande d'adhésion. */
+export const MEMBERSHIP_STATUS_LABELS: Record<MembershipStatus, string> = {
+  en_attente: 'En attente',
+  accepte: 'Acceptée',
+  refuse: 'Refusée',
 };

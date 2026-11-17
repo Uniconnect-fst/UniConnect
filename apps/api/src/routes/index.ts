@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import type { Services } from '../services/index.js';
 import { adminRoutes } from './admin.routes.js';
-import { clubRoutes } from './club.routes.js';
+import { clubRoutes, studentRoutes } from './club.routes.js';
 import { eventRoutes, registrationRoutes } from './event.routes.js';
 import { manageRoutes } from './manage.routes.js';
 import { meRoutes } from './me.routes.js';
@@ -19,6 +19,7 @@ export function apiRoutes(services: Services): Router {
   const router = Router();
   router.use(
     meRoutes(),
+    studentRoutes(services),
     registrationRoutes(services),
     reportRoutes(services),
     adminRoutes(services),
