@@ -174,6 +174,71 @@ export interface ReportDecisionResultDto {
   closedReportIds: string[];
 }
 
+export interface PersonDto {
+  id: string;
+  firstName: string;
+  lastName: string;
+}
+
+/** US03 : club tel qu'affiché dans l'annuaire. */
+export interface ClubCardDto extends ClubDto {
+  logoUrl: string | null;
+  /** Membres acceptés, responsables compris. */
+  memberCount: number;
+}
+
+/** US04 : club tel qu'affiché sur sa page. */
+export interface ClubDetailDto extends ClubCardDto {
+  bannerUrl: string | null;
+}
+
+/** US07 + US13 : adhésion ou demande d'adhésion de l'étudiant connecté. */
+export interface MyMembershipDto {
+  id: string;
+  clubId: string;
+  status: MembershipStatus;
+  role: MembershipRole;
+  message: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+  club: { id: string; slug: string; name: string; category: ClubCategory; isActive: boolean };
+}
+
+/** US04 : page d'un club, telle que l'utilisateur (connecté ou non) a le droit de la voir. */
+export interface ClubPageDto {
+  club: ClubDetailDto;
+  responsables: PersonDto[];
+  /** De la plus récente à la plus ancienne. */
+  posts: PostDto[];
+  /** Événements non terminés, du plus proche au plus lointain. */
+  events: EventDto[];
+  /** Adhésion de l'utilisateur connecté dans ce club ; null s'il n'en a pas (ou visiteur). */
+  membership: MyMembershipDto | null;
+}
+
+/** US07 : issue d'un retrait (demande annulée ou club quitté). */
+export interface MembershipWithdrawalDto {
+  result: 'cancelled' | 'left';
+}
+
+/** US13 : espace personnel de l'étudiant. */
+export interface MySpaceDto {
+  /** Clubs dont l'étudiant est membre. */
+  clubs: MyMembershipDto[];
+  /** Demandes en attente ou refusées, de la plus récente à la plus ancienne. */
+  requests: MyMembershipDto[];
+  /** Événements à venir auxquels l'étudiant est inscrit. */
+  events: AgendaEventDto[];
+}
+
+/** US06 : page d'accueil. */
+export interface HomeDto {
+  /** Clubs actifs ayant le plus de membres. */
+  featuredClubs: ClubCardDto[];
+  /** Prochains événements publics. */
+  upcomingEvents: AgendaEventDto[];
+}
+
 /** Corps d'erreur uniforme de l'API. */
 export interface ApiErrorBody {
   error: { code: string; message: string; details?: unknown };

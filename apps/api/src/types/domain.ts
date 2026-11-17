@@ -1,5 +1,7 @@
 import type {
   AgendaEventDto,
+  ClubCardDto,
+  ClubDetailDto,
   ClubDto,
   ClubMemberDto,
   CurrentUser,
@@ -9,6 +11,8 @@ import type {
   EventInput,
   MembershipRequestDto,
   MembershipRole,
+  MyMembershipDto,
+  PersonDto,
   PostDto,
   PostInput,
   ReportDto,
@@ -177,6 +181,27 @@ export interface ReportRepository {
   closeOpenFor(type: ReportTargetType, id: string, status: ReportStatus, handledBy: string): Promise<string[]>;
 }
 
+/** US03, US04, US07, US13 : annuaire des clubs et adhésions vues par l'étudiant. */
+export interface DirectoryRepository {
+  /** Clubs triés par nom, avec leur nombre de membres ; les clubs désactivés seulement si `includeInactive`. */
+  listClubs(options: { includeInactive: boolean }): Promise<ClubCardDto[]>;
+  findClubBySlug(slug: string): Promise<ClubDetailDto | null>;
+  findClubById(id: string): Promise<ClubDetailDto | null>;
+  /** Responsables du club, par ordre alphabétique. */
+  listResponsables(clubId: string): Promise<PersonDto[]>;
+  /** Adhésion (quel que soit son statut) de cet utilisateur dans ce club, ou null. */
+  findMembership(clubId: string, userId: string): Promise<MyMembershipDto | null>;
+  /** US07 : 'duplicate' si une adhésion existe déjà pour ce club (une seule demande par club). */
+  createRequest(clubId: string, userId: string, message: string | null): Promise<MyMembershipDto | 'duplicate'>;
+  /** US07 : une demande refusée redevient « en attente » ; null si elle n'est plus refusée. */
+  reopenRequest(membershipId: string, message: string | null): Promise<MyMembershipDto | null>;
+  deleteMembership(membershipId: string): Promise<void>;
+  /** US13 : toutes les adhésions de l'utilisateur, de la plus récente à la plus ancienne. */
+  listMembershipsOf(userId: string): Promise<MyMembershipDto[]>;
+  /** US13 : événements auxquels l'utilisateur est inscrit. */
+  registeredEventIds(userId: string): Promise<string[]>;
+}
+
 /** Dépendances externes injectées dans l'application (réelles en production, factices en test). */
 export interface Deps {
   identity: IdentityProvider;
@@ -188,6 +213,7 @@ export interface Deps {
   events: EventRepository;
   registrations: RegistrationRepository;
   reports: ReportRepository;
+  directory: DirectoryRepository;
   /** E-mails promus administrateur a leur premiere connexion (amorcage). */
   adminEmails: ReadonlySet<string>;
 }
