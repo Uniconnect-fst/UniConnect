@@ -9,7 +9,7 @@
 
     <nav aria-label="Navigation principale">
       <a routerLink="/clubs" routerLinkActive="active">Clubs</a>
-      <a routerLink="/evenements" routerLinkActive="active">Agenda</a>
+      <a routerLink="/evenements" routerLinkActive="active">Événements</a>
       @if (allowed('nav:mon-espace')) {
         <a routerLink="/mon-espace" routerLinkActive="active">Mon espace</a>
       }
@@ -23,6 +23,7 @@
 
     <div class="account">
       @if (auth.user()) {
+        <span class="avatar" aria-hidden="true">{{ userInitials() }}</span>
         <span class="who">
           <strong>{{ displayName() }}</strong>
           <small class="badge">{{ roleLabel() }}</small>
@@ -48,6 +49,6 @@
   <span><strong>UniConnect</strong> — la vie associative du campus, au même endroit.</span>
   <nav aria-label="Liens de pied de page">
     <a routerLink="/clubs">Clubs</a>
-    <a routerLink="/evenements">Agenda</a>
+    <a routerLink="/evenements">Événements</a>
   </nav>
 </footer>

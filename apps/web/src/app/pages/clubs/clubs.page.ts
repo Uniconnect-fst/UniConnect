@@ -12,6 +12,7 @@ import {
 import { firstValueFrom, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ClubCardComponent } from '../../components/club-card/club-card.component';
+import { apiErrorMessage } from '../../core/format';
 
 /** US03 : annuaire des clubs — recherche par nom et filtre par catégorie, conservés dans l'URL. */
 @Component({
@@ -19,23 +20,24 @@ import { ClubCardComponent } from '../../components/club-card/club-card.componen
   imports: [ClubCardComponent],
   template: `
     <section class="page wide">
-      <header class="page-head">
-        <p class="eyebrow">Annuaire</p>
-        <h1>Les clubs du campus</h1>
-        <p class="muted">Tous les clubs actifs, par ordre alphabétique.</p>
-      </header>
-
-      <div class="toolbar">
+      <header class="dir-head">
+        <div class="page-head">
+          <h1>Découvrez les clubs de votre campus</h1>
+          <p class="muted">Trouvez un club, envoyez votre demande d’adhésion et suivez ses événements au même endroit.</p>
+        </div>
         <div class="search">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           <input
             type="search"
             aria-label="Rechercher un club par son nom"
-            placeholder="Nom d’un club"
+            placeholder="Rechercher un club"
             [value]="draft()"
             (input)="onSearch($any($event.target).value)"
           />
         </div>
+      </header>
+
+      <div class="toolbar">
         <div class="chips" role="group" aria-label="Filtrer par catégorie">
           <button type="button" class="chip-btn" [class.active]="!category()" [attr.aria-pressed]="!category()" (click)="setCategory(null)">
             Toutes
@@ -65,10 +67,15 @@ import { ClubCardComponent } from '../../components/club-card/club-card.componen
         <button type="button" class="btn ghost small" (click)="load()">Réessayer</button>
       } @else {
         <p class="muted result-count" role="status">{{ countLabel() }}</p>
+        @if (notice(); as n) {
+          <p class="notice" [class.success]="n.kind === 'success'" [class.error]="n.kind === 'error'" role="status">
+            {{ n.text }}
+          </p>
+        }
         @if (clubs().length > 0) {
           <div class="club-grid">
             @for (club of clubs(); track club.id) {
-              <app-club-card [club]="club" />
+              <app-club-card [club]="club" [busy]="joiningId() === club.id" (join)="join($event)" />
             }
           </div>
         } @else {
@@ -117,6 +124,8 @@ export class ClubsPage {
   protected readonly clubs = signal<ClubCardDto[]>([]);
   protected readonly loading = signal(true);
   protected readonly error = signal(false);
+  protected readonly joiningId = signal<string | null>(null);
+  protected readonly notice = signal<{ kind: 'success' | 'error'; text: string } | null>(null);
   protected readonly countLabel = computed(() => {
     const n = this.clubs().length;
     return n === 0 ? 'Aucun club' : n === 1 ? '1 club' : `${n} clubs`;
@@ -157,6 +166,22 @@ export class ClubsPage {
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
+  }
+
+  /** US07 : demande d'adhésion envoyée depuis la carte (sans message) ; la carte affiche « Envoyée ». */
+  protected async join(club: ClubCardDto): Promise<void> {
+    if (this.joiningId()) return;
+    this.joiningId.set(club.id);
+    this.notice.set(null);
+    try {
+      await firstValueFrom(this.http.post(`${environment.apiUrl}/clubs/${club.id}/membership`, {}));
+      this.clubs.update((list) => list.map((c) => (c.id === club.id ? { ...c, membershipStatus: 'en_attente' as const } : c)));
+      this.notice.set({ kind: 'success', text: `Demande envoyée à « ${club.name} ». Retrouvez-la dans Mon espace.` });
+    } catch (e) {
+      this.notice.set({ kind: 'error', text: apiErrorMessage(e, 'La demande n’a pas pu être envoyée.') });
+    } finally {
+      this.joiningId.set(null);
+    }
   }
 
   async load(): Promise<void> {

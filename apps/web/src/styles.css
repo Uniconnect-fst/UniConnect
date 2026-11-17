@@ -331,7 +331,6 @@ input, textarea, select { border-radius: 0.6rem; border-color: var(--rule-strong
 .club-card-name { font-family: var(--sans); font-size: 1.1rem; font-weight: 700; color: var(--ink); }
 .club-card-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; min-height: 2.8em; line-height: 1.4; }
 .club-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: auto; }
-.club-card-foot .btn { pointer-events: none; }
 .club-avatar { width: 2.75rem; height: 2.75rem; border: 0; border-radius: 0.7rem; background: var(--tint); font-family: var(--sans); font-weight: 800; font-size: 0.95rem; color: var(--ink); }
 .club-avatar.large { width: 5rem; height: 5rem; border-radius: 1rem; background: var(--surface); border: 3px solid var(--ink); font-size: 1.7rem; }
 [data-category='tech'] .club-avatar:not(.large), [data-category='science'] .club-avatar:not(.large) { background: var(--periwinkle); }
@@ -406,4 +405,64 @@ input, textarea, select { border-radius: 0.6rem; border-color: var(--rule-strong
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Fidélité à la maquette : annuaire, page d'un club, avatar, décor     */
+/* ------------------------------------------------------------------ */
+
+/* Décor : deux formes en bas de page, derrière le contenu */
+body { position: relative; overflow-x: hidden; }
+body::before, body::after { content: ''; position: fixed; z-index: 0; pointer-events: none; border-radius: 50%; }
+body::before { width: 22rem; height: 22rem; left: -9rem; bottom: -9rem; background: var(--lime); opacity: 0.55; }
+body::after { width: 18rem; height: 18rem; right: -7rem; bottom: -8rem; background: var(--pink); opacity: 0.5; }
+app-root { position: relative; z-index: 1; }
+
+/* En-tête : avatar à initiales */
+.avatar { display: grid; place-items: center; flex: none; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--pink); color: var(--ink); font-size: 0.8rem; font-weight: 800; letter-spacing: 0.02em; }
+.account { gap: 0.6rem; }
+.btn.sent { background: var(--rule); color: var(--ink); border-color: transparent; cursor: default; }
+.btn.tint { background: var(--periwinkle); color: var(--ink); border-color: transparent; }
+.btn.tint:hover:not(:disabled) { background: var(--navy); color: #fff; }
+
+/* Annuaire : titre à gauche, recherche à droite */
+.dir-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1.5rem 3rem; flex-wrap: wrap; }
+.dir-head .page-head { max-width: 30rem; }
+.dir-head h1 { font-size: clamp(1.7rem, 3.2vw, 2.15rem); }
+.dir-head .search { flex: 0 1 22rem; width: 100%; }
+.result-count { margin-bottom: -1rem; }
+.club-card-name { font-family: var(--sans); font-size: 1.1rem; font-weight: 700; line-height: 1.2; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.club-card-name:hover { color: var(--navy); text-decoration: underline; }
+.club-card-actions { display: inline-flex; align-items: center; gap: 0.5rem; }
+.club-card-foot { flex-wrap: wrap; }
+
+/* Page d'un club : en-tête pervenche avec action à droite, onglets en pilules, cartes latérales */
+.club-identity { flex-wrap: wrap; }
+.club-title { flex: 1 1 14rem; }
+.club-title h1 { color: var(--ink); }
+.club-sub { color: var(--ink); font-size: 0.95rem; font-weight: 500; }
+.club-cta { margin-left: auto; display: flex; align-items: center; }
+.pill-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.pill-tab { font: inherit; font-weight: 600; font-size: 0.95rem; padding: 0.45rem 1.15rem; border: 0; border-radius: 999px; background: var(--surface); color: var(--ink); cursor: pointer; box-shadow: 0 1px 0 rgba(28, 37, 65, 0.05); }
+.pill-tab:hover { background: var(--tint); }
+.pill-tab.active { background: var(--periwinkle); }
+.side-card { display: grid; gap: 0.45rem; padding: 1.1rem 1.25rem; background: var(--surface); border-radius: 1rem; box-shadow: 0 6px 18px rgba(28, 37, 65, 0.06); }
+.side-card .btn { justify-self: stretch; margin-top: 0.35rem; }
+.side-title { font-size: 0.9rem; font-weight: 600; color: var(--muted); }
+.side-eyebrow { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--navy); }
+.side-event { font-weight: 700; font-size: 1.05rem; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.side-event:hover { color: var(--navy); text-decoration: underline; }
+.person { display: flex; align-items: center; gap: 0.65rem; font-weight: 600; }
+.person-avatar { display: grid; place-items: center; flex: none; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--lime); color: var(--ink); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; }
+.club-layout { gap: 1.5rem; }
+.club-layout > .stack { gap: 1.25rem; }
+.page.wide { gap: 1.25rem; }
+
+@media (max-width: 40rem) {
+  .dir-head .search { flex-basis: 100%; }
+  .club-card { grid-template-columns: none; }
+  .club-cta { margin-left: 0; width: 100%; }
+  .club-cta .btn { flex: 1; }
+  body::before { width: 14rem; height: 14rem; }
+  body::after { width: 11rem; height: 11rem; }
 }

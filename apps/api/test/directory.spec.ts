@@ -67,6 +67,24 @@ describe('US03 - annuaire des clubs', () => {
     expect((await request(app).get('/api/clubs?category=inconnue')).status).toBe(400);
   });
 
+  it('un étudiant connecté voit le statut de sa demande sur chaque club ; un visiteur n’en voit pas', async () => {
+    const { app, robotique, theatre } = await withClubs();
+    await request(app).post(`/api/clubs/${theatre.id}/membership`).set(auth('nour')).send({});
+
+    const byName = (res: request.Response) =>
+      Object.fromEntries(res.body.clubs.map((c: { name: string; membershipStatus?: string | null }) => [c.name, c.membershipStatus]));
+    expect(byName(await request(app).get('/api/clubs').set(auth('nour')))).toEqual({
+      'Club Robotique': null,
+      'Théâtre Étudiant': 'en_attente',
+    });
+    expect(byName(await request(app).get('/api/clubs').set(auth('sami')))['Club Robotique']).toBe('accepte');
+    expect(byName(await request(app).get('/api/clubs'))).toEqual({
+      'Club Robotique': undefined,
+      'Théâtre Étudiant': undefined,
+    });
+    expect(robotique.id).toBeTruthy();
+  });
+
   it('un club désactivé disparaît de l’annuaire, sauf pour un administrateur', async () => {
     const { app, clubs, robotique } = await withClubs();
     clubs.clubs.find((c) => c.id === robotique.id)!.isActive = false;

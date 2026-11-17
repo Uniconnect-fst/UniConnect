@@ -22,9 +22,15 @@ export class DirectoryService {
 
   /** US03 : clubs actifs, filtrés par nom (sans tenir compte des accents) et par catégorie, triés par nom. */
   async listClubs(viewer: CurrentUser | null, query: ClubDirectoryQuery): Promise<ClubCardDto[]> {
-    const clubs = await this.deps.directory.listClubs({ includeInactive: isAdmin(viewer) });
+    const [clubs, mine] = await Promise.all([
+      this.deps.directory.listClubs({ includeInactive: isAdmin(viewer) }),
+      viewer ? this.deps.directory.listMembershipsOf(viewer.id) : [],
+    ]);
+    const statusOf = new Map(mine.map((m) => [m.clubId, m.status]));
     const needle = normalizeSearch(query.q);
-    return clubs.filter(
+    return clubs
+      .map((club) => (viewer ? { ...club, membershipStatus: statusOf.get(club.id) ?? null } : club))
+      .filter(
       (club) =>
         (!query.category || club.category === query.category) &&
         (!needle || normalizeSearch(club.name).includes(needle)),

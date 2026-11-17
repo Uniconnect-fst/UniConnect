@@ -98,8 +98,7 @@ describe('ClubPage (US04, US07)', () => {
     expect(text()).toContain('Robots et Arduino.');
     expect(text()).toContain('Rania Gharbi');
     expect(text()).toContain('Portes ouvertes');
-    expect(text()).toContain('Aucun événement à venir.');
-    expect(text()).toContain('4 membres');
+    expect(text()).toContain('Membres');
   });
 
   it('affiche les trois chiffres du club : membres, événements à venir, annonces', async () => {
@@ -112,10 +111,25 @@ describe('ClubPage (US04, US07)', () => {
     ]);
   });
 
-  it('visiteur : invité à se connecter pour rejoindre le club', async () => {
-    const { text, button } = await setup(null, pageDto());
-    expect(text()).toContain('Connectez-vous avec un compte étudiant');
+  it('visiteur : « Rejoindre le club » mène à la connexion', async () => {
+    const { el, button } = await setup(null, pageDto());
     expect(button('Rejoindre le club')).toBeUndefined();
+    const link = [...el.querySelectorAll<HTMLAnchorElement>('a.btn')].find((a) => a.textContent?.trim() === 'Rejoindre le club');
+    expect(link?.getAttribute('href')).toBe('/connexion');
+  });
+
+  it('onglets : « Événements » affiche les événements à venir, « Annonces » toutes les annonces', async () => {
+    const { el, text, settle } = await setup(null, pageDto());
+    const tab = (label: string) =>
+      [...el.querySelectorAll<HTMLButtonElement>('[role=tab]')].find((b) => b.textContent?.trim() === label)!;
+    expect(text()).toContain('Annonces récentes');
+    tab('Événements').click();
+    await settle();
+    expect(text()).toContain('Aucun événement à venir.');
+    expect(text()).not.toContain('Annonces récentes');
+    tab('Annonces').click();
+    await settle();
+    expect(text()).toContain('Portes ouvertes');
   });
 
   it('club inconnu ou désactivé : page introuvable', async () => {

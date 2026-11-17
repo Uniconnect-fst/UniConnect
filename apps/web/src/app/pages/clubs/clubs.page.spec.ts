@@ -3,7 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import type { ClubCardDto } from '@uniconnect/shared';
+import type { ClubCardDto, CurrentUser } from '@uniconnect/shared';
+import { AuthService } from '../../core/services/auth.service';
 import { environment } from '../../../environments/environment';
 import { ClubsPage } from './clubs.page';
 
@@ -20,22 +21,23 @@ const club = (over: Partial<ClubCardDto>): ClubCardDto => ({
   ...over,
 });
 
-describe('ClubsPage (US03)', () => {
-  async function setup(clubs: ClubCardDto[]) {
-    TestBed.configureTestingModule({
-      imports: [ClubsPage],
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
-    });
-    const fixture = TestBed.createComponent(ClubsPage);
-    const http = TestBed.inject(HttpTestingController);
-    fixture.detectChanges();
-    http.expectOne((r) => r.url === `${environment.apiUrl}/clubs`).flush({ clubs });
-    await fixture.whenStable();
-    fixture.detectChanges();
-    const el = fixture.nativeElement as HTMLElement;
-    return { fixture, http, el, text: () => el.textContent ?? '' };
-  }
+async function setup(clubs: ClubCardDto[], user: CurrentUser | null = null) {
+  TestBed.configureTestingModule({
+    imports: [ClubsPage],
+    providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+  });
+  TestBed.inject(AuthService).user.set(user);
+  const fixture = TestBed.createComponent(ClubsPage);
+  const http = TestBed.inject(HttpTestingController);
+  fixture.detectChanges();
+  http.expectOne((r) => r.url === `${environment.apiUrl}/clubs`).flush({ clubs });
+  await fixture.whenStable();
+  fixture.detectChanges();
+  const el = fixture.nativeElement as HTMLElement;
+  return { fixture, http, el, text: () => el.textContent ?? '' };
+}
 
+describe('ClubsPage (US03)', () => {
   it('liste les clubs avec catégorie, nombre de membres et lien vers leur page', async () => {
     const { el, text } = await setup([club({}), club({ id: 'c2', slug: 'theatre', name: 'Théâtre', category: 'arts', memberCount: 1 })]);
     expect(text()).toContain('2 clubs');
@@ -43,7 +45,7 @@ describe('ClubsPage (US03)', () => {
     expect(text()).toContain('Tech');
     expect(text()).toContain('4 membres');
     expect(text()).toContain('1 membre');
-    const links = [...el.querySelectorAll<HTMLAnchorElement>('a.club-card')].map((a) => a.getAttribute('href'));
+    const links = [...el.querySelectorAll<HTMLAnchorElement>('a.club-card-name')].map((a) => a.getAttribute('href'));
     expect(links).toEqual(['/clubs/club-robotique', '/clubs/theatre']);
   });
 
@@ -56,6 +58,75 @@ describe('ClubsPage (US03)', () => {
   it('message clair quand aucun club ne correspond', async () => {
     const { text } = await setup([]);
     expect(text()).toContain('Aucun club ne correspond');
+  });
+});
+
+const student: CurrentUser = {
+  id: 'u1',
+  email: 'nour@fst.utm.tn',
+  firstName: 'Nour',
+  lastName: 'Ben Ali',
+  role: 'etudiant',
+  status: 'actif',
+  managedClubIds: [],
+};
+
+describe('ClubsPage : « Rejoindre » depuis la carte (US07)', () => {
+  const actions = (el: HTMLElement) =>
+    [...el.querySelectorAll('.club-card-actions')].map((a) => [...a.children].map((c) => c.textContent?.trim()).join(' '));
+
+  it('visiteur : « Voir le profil » et « Rejoindre » (vers la connexion)', async () => {
+    const { el } = await setup([club({})]);
+    expect(actions(el)).toEqual(['Voir le profil Rejoindre']);
+    const join = [...el.querySelectorAll<HTMLAnchorElement>('.club-card-actions a')].find((a) => a.textContent?.trim() === 'Rejoindre');
+    expect(join?.getAttribute('href')).toBe('/connexion');
+  });
+
+  it('étudiant : l’état de chaque demande s’affiche sur la carte', async () => {
+    const { el } = await setup(
+      [
+        club({ id: 'a', slug: 'a', name: 'A', membershipStatus: null }),
+        club({ id: 'b', slug: 'b', name: 'B', membershipStatus: 'en_attente' }),
+        club({ id: 'c', slug: 'c', name: 'C', membershipStatus: 'accepte' }),
+        club({ id: 'd', slug: 'd', name: 'D', membershipStatus: 'refuse' }),
+      ],
+      student,
+    );
+    expect(actions(el)).toEqual([
+      'Voir le profil Rejoindre',
+      'Voir le profil ✓ Envoyée',
+      'Voir le profil ✓ Membre',
+      'Voir le profil Rejoindre',
+    ]);
+  });
+
+  it('administrateur : pas de bouton « Rejoindre »', async () => {
+    const { el } = await setup([club({})], { ...student, role: 'administrateur' });
+    expect(actions(el)).toEqual(['Voir le profil']);
+  });
+
+  it('« Rejoindre » envoie la demande et la carte passe à « Envoyée »', async () => {
+    const { fixture, http, el, text } = await setup([club({ membershipStatus: null })], student);
+    [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === 'Rejoindre')!.click();
+    const req = http.expectOne(`${environment.apiUrl}/clubs/c1/membership`);
+    expect(req.request.method).toBe('POST');
+    req.flush({ membership: {} });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(actions(el)).toEqual(['Voir le profil ✓ Envoyée']);
+    expect(text()).toContain('Demande envoyée à « Club Robotique »');
+  });
+
+  it('refus de l’API : le message s’affiche et la carte reste inchangée', async () => {
+    const { fixture, http, el, text } = await setup([club({ membershipStatus: null })], student);
+    [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === 'Rejoindre')!.click();
+    http
+      .expectOne(`${environment.apiUrl}/clubs/c1/membership`)
+      .flush({ error: { code: 'REQUEST_PENDING', message: 'Vous avez déjà une demande en attente pour ce club' } }, { status: 409, statusText: 'Conflict' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(text()).toContain('Vous avez déjà une demande en attente');
+    expect(actions(el)).toEqual(['Voir le profil Rejoindre']);
   });
 });
 

@@ -182,6 +182,8 @@ export interface PersonDto {
 
 /** US03 : club tel qu'affiché dans l'annuaire. */
 export interface ClubCardDto extends ClubDto {
+  /** Statut de la demande ou de l'adhésion de l'utilisateur connecté dans ce club ; absent pour un visiteur. */
+  membershipStatus?: MembershipStatus | null;
   logoUrl: string | null;
   /** Membres acceptés, responsables compris. */
   memberCount: number;

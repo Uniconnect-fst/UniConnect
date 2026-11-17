@@ -11,6 +11,7 @@ import { EventListComponent } from '../../components/event-list/event-list.compo
 import { ReportButtonComponent } from '../../components/report-button/report-button.component';
 import { apiErrorMessage, formatDate, formatDateTime, httpStatus } from '../../core/format';
 import { AuthService } from '../../core/services/auth.service';
+import { formatEventDate, remainingPlaces } from '../events/event-format';
 
 type Notice = { kind: 'success' | 'error'; text: string };
 
@@ -51,25 +52,35 @@ type Notice = { kind: 'success' | 'error'; text: string };
               }
             </span>
             <div class="club-title">
-              <div class="club-card-tags">
-                <span class="chip category">{{ categoryLabels[p.club.category] }}</span>
-                @if (p.club.isOfficial) {
-                  <span class="chip official">Club officiel</span>
-                }
-                @if (!p.club.isActive) {
-                  <span class="badge warn">Désactivé — visible des administrateurs</span>
-                }
-              </div>
               <h1>{{ p.club.name }}</h1>
-              <p class="muted">
-                {{ membersLabel() }}
-                @if (p.responsables.length > 0) {
-                  · {{ p.responsables.length > 1 ? 'Responsables' : 'Responsable' }} :
-                  @for (r of p.responsables; track r.id; let last = $last) {
-                    {{ r.firstName }} {{ r.lastName }}{{ last ? '' : ', ' }}
-                  }
+              <p class="club-sub">
+                @if (p.club.isOfficial) {
+                  <span>✓ Club officiel</span> ·
+                }
+                {{ categoryLabels[p.club.category] }}
+                @if (!p.club.isActive) {
+                  · <span class="badge warn">Désactivé, visible des administrateurs</span>
                 }
               </p>
+            </div>
+            <div class="club-cta">
+              @switch (headerState()) {
+                @case ('visitor') {
+                  <a routerLink="/connexion" class="btn primary">Rejoindre le club</a>
+                }
+                @case ('can') {
+                  <button type="button" class="btn primary" (click)="startJoin()">Rejoindre le club</button>
+                }
+                @case ('pending') {
+                  <span class="btn sent">✓ Demande envoyée</span>
+                }
+                @case ('member') {
+                  <span class="btn sent">✓ Membre du club</span>
+                }
+                @case ('manager') {
+                  <a routerLink="/gerer-mon-club" class="btn primary">Gérer le club</a>
+                }
+              }
             </div>
           </div>
         </header>
@@ -89,66 +100,111 @@ type Notice = { kind: 'success' | 'error'; text: string };
           </div>
         </dl>
 
+        <div class="pill-tabs" role="tablist" aria-label="Sections du club">
+          @for (t of tabs; track t.id) {
+            <button
+              type="button"
+              role="tab"
+              class="pill-tab"
+              [class.active]="tab() === t.id"
+              [attr.aria-selected]="tab() === t.id"
+              (click)="tab.set(t.id)"
+            >
+              {{ t.label }}
+            </button>
+          }
+        </div>
+
         <div class="club-layout">
           <div class="stack">
-            <section class="stack" aria-labelledby="about-title">
-              <h2 id="about-title">À propos</h2>
-              @if (p.club.description) {
-                <p class="post-content">{{ p.club.description }}</p>
-              } @else {
-                <p class="hint">Ce club n’a pas encore rédigé sa présentation.</p>
-              }
-            </section>
+            @if (tab() === 'about') {
+              <section class="side-card stack" aria-labelledby="about-title">
+                <h2 id="about-title">À propos du club</h2>
+                @if (p.club.description) {
+                  <p class="post-content">{{ p.club.description }}</p>
+                } @else {
+                  <p class="hint">Ce club n’a pas encore rédigé sa présentation.</p>
+                }
+              </section>
+            }
 
-            <section class="stack" aria-labelledby="posts-title">
-              <h2 id="posts-title">Annonces</h2>
-              @if (p.posts.length > 0) {
-                <ul class="posts">
-                  @for (post of p.posts; track post.id) {
-                    <li class="post">
-                      <div class="post-head">
-                        <strong>
-                          {{ post.title }}
-                          @if (post.visibility === 'membres') {
-                            <span class="badge">Membres uniquement</span>
-                          }
-                          @if (post.isHidden) {
-                            <span class="badge warn">Masquée par l’administration</span>
-                          }
-                        </strong>
-                        <small class="muted">
-                          {{ formatDate(post.createdAt) }}
-                          @if (post.author; as a) {
-                            · {{ a.firstName }} {{ a.lastName }}
-                          }
-                        </small>
-                      </div>
-                      <p class="post-content">{{ post.content }}</p>
-                      @if (post.imageUrl; as image) {
-                        <img class="post-image" [src]="image" alt="" loading="lazy" />
-                      }
-                      @if (auth.isAuthenticated()) {
-                        <app-report-button targetType="post" [targetId]="post.id" />
-                      }
-                    </li>
-                  }
-                </ul>
-              } @else {
-                <p class="hint">Les responsables n’ont encore rien publié.</p>
-              }
-            </section>
-
-            <section class="stack" aria-labelledby="club-events-title">
-              <h2 id="club-events-title">Événements à venir</h2>
-              @if (p.events.length > 0) {
-                <app-event-list [events]="p.events" />
-              } @else {
-                <p class="hint">Aucun événement à venir. <a routerLink="/evenements">Voir l’agenda du campus</a></p>
-              }
-            </section>
+            @if (tab() !== 'events') {
+              <section class="stack" aria-labelledby="posts-title">
+                <h2 id="posts-title">{{ tab() === 'about' ? 'Annonces récentes' : 'Annonces' }}</h2>
+                @if (shownPosts().length > 0) {
+                  <ul class="posts">
+                    @for (post of shownPosts(); track post.id) {
+                      <li class="post">
+                        <div class="post-head">
+                          <strong>
+                            {{ post.title }}
+                            @if (post.visibility === 'membres') {
+                              <span class="badge">Membres uniquement</span>
+                            }
+                            @if (post.isHidden) {
+                              <span class="badge warn">Masquée par l’administration</span>
+                            }
+                          </strong>
+                          <small class="muted">
+                            {{ formatDate(post.createdAt) }}
+                            @if (post.author; as a) {
+                              · {{ a.firstName }} {{ a.lastName }}
+                            }
+                          </small>
+                        </div>
+                        <p class="post-content">{{ post.content }}</p>
+                        @if (post.imageUrl; as image) {
+                          <img class="post-image" [src]="image" alt="" loading="lazy" />
+                        }
+                        @if (auth.isAuthenticated()) {
+                          <app-report-button targetType="post" [targetId]="post.id" />
+                        }
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  <p class="hint">Les responsables n’ont encore rien publié.</p>
+                }
+              </section>
+            } @else {
+              <section class="stack" aria-labelledby="club-events-title">
+                <h2 id="club-events-title">Événements à venir</h2>
+                @if (p.events.length > 0) {
+                  <app-event-list [events]="p.events" />
+                } @else {
+                  <p class="hint">Aucun événement à venir. <a routerLink="/evenements">Voir tous les événements du campus</a></p>
+                }
+              </section>
+            }
           </div>
 
           <aside class="stack">
+            <section class="side-card" aria-labelledby="team-title">
+              <h2 id="team-title" class="side-title">
+                {{ p.responsables.length > 1 ? 'Responsables du club' : 'Responsable du club' }}
+              </h2>
+              @for (r of p.responsables; track r.id) {
+                <p class="person">
+                  <span class="person-avatar" aria-hidden="true">{{ (r.firstName[0] || '') + (r.lastName[0] || '') }}</span>
+                  <span>{{ r.firstName }} {{ r.lastName }}</span>
+                </p>
+              } @empty {
+                <p class="hint">Aucun responsable pour le moment.</p>
+              }
+            </section>
+
+            @if (nextEvent(); as next) {
+              <section class="side-card" aria-labelledby="next-title">
+                <p id="next-title" class="side-eyebrow">Prochain événement</p>
+                <a class="side-event" [routerLink]="['/evenements', next.id]">{{ next.title }}</a>
+                <small class="muted">{{ formatEventDate(next.startsAt) }} · {{ next.location }}</small>
+                <a class="btn tint small" [routerLink]="['/evenements', next.id]">
+                  {{ nextEventOpen() ? 'S’inscrire' : 'Voir l’événement' }}
+                </a>
+              </section>
+            }
+
+            @if (showJoinPanel()) {
             <section class="panel" aria-labelledby="join-title">
               <h2 id="join-title">Adhésion</h2>
 
@@ -158,13 +214,7 @@ type Notice = { kind: 'success' | 'error'; text: string };
                 </p>
               }
 
-              @if (!auth.isAuthenticated()) {
-                <p class="hint">Connectez-vous avec un compte étudiant pour rejoindre ce club.</p>
-                <div class="actions">
-                  <a routerLink="/connexion" class="btn primary">Se connecter</a>
-                  <a routerLink="/inscription" class="btn ghost">Créer un compte</a>
-                </div>
-              } @else if (!canJoin()) {
+              @if (!canJoin()) {
                 <p class="hint">L’adhésion aux clubs est réservée aux étudiants.</p>
               } @else if (membership()?.status === 'accepte') {
                 <p>
@@ -223,6 +273,7 @@ type Notice = { kind: 'success' | 'error'; text: string };
                 }
               }
             </section>
+            }
 
             @if (auth.isAuthenticated()) {
               <app-report-button targetType="club" [targetId]="p.club.id" />
@@ -257,6 +308,43 @@ export class ClubPage {
     const n = this.page()?.club.memberCount ?? 0;
     return n > 1 ? `${n} membres` : `${n} membre`;
   });
+
+  protected readonly tabs = [
+    { id: 'about', label: 'À propos' },
+    { id: 'posts', label: 'Annonces' },
+    { id: 'events', label: 'Événements' },
+  ] as const;
+  protected readonly tab = signal<'about' | 'posts' | 'events'>('about');
+  protected readonly formatEventDate = formatEventDate;
+
+  /** Annonces affichées : les trois plus récentes dans « À propos », toutes dans « Annonces ». */
+  protected readonly shownPosts = computed(() => {
+    const posts = this.page()?.posts ?? [];
+    return this.tab() === 'about' ? posts.slice(0, 3) : posts;
+  });
+  protected readonly nextEvent = computed(() => this.page()?.events.find((e) => e.status === 'planifie') ?? null);
+  protected readonly nextEventOpen = computed(() => {
+    const e = this.nextEvent();
+    return !!e && remainingPlaces(e) > 0 && Date.now() <= Date.parse(e.registrationDeadline);
+  });
+
+  /** Bouton principal de l'en-tête : dépend du lecteur et de son adhésion. */
+  protected readonly headerState = computed<'visitor' | 'can' | 'pending' | 'member' | 'manager' | 'none'>(() => {
+    const user = this.auth.user();
+    const club = this.page()?.club;
+    if (!user) return 'visitor';
+    if (club && can(user, 'club:manage', { clubId: club.id })) return 'manager';
+    if (!this.canJoin()) return 'none';
+    const status = this.membership()?.status;
+    if (status === 'accepte') return 'member';
+    if (status === 'en_attente') return 'pending';
+    return 'can';
+  });
+
+  /** Le panneau d'adhésion n'apparaît que quand il y a quelque chose à dire ou à faire. */
+  protected readonly showJoinPanel = computed(
+    () => this.auth.isAuthenticated() && (!this.canJoin() || !!this.membership() || this.composing() || !!this.notice()),
+  );
 
   protected readonly composing = signal(false);
   protected readonly message = signal('');
@@ -295,6 +383,11 @@ export class ClubPage {
     } finally {
       if (load === this.lastLoad) this.loading.set(false);
     }
+  }
+
+  protected startJoin(): void {
+    this.composing.set(true);
+    setTimeout(() => document.getElementById('join-message')?.focus());
   }
 
   protected async request(): Promise<void> {

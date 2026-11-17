@@ -21,6 +21,13 @@ export class App {
     return u ? `${u.firstName} ${u.lastName}`.trim() || u.email : '';
   });
 
+  protected readonly userInitials = computed(() => {
+    const u = this.auth.user();
+    if (!u) return '';
+    const letters = `${u.firstName[0] ?? ''}${u.lastName[0] ?? ''}` || (u.email[0] ?? '');
+    return letters.toUpperCase();
+  });
+
   protected readonly roleLabel = computed(() => {
     const u = this.auth.user();
     if (!u) return '';
