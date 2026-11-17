@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>UniConnect — Soutenance intermédiaire V1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  @page { size: 1280px 720px; margin: 0; }
+  :root {
+    --paper: #f3e9d6; --ink: #1c2541; --navy: #3a5ba9; --peri: #9db8ed; --pink: #fb98a8; --pink-dark: #f47d91;
+    --lime: #e1e06c; --tint: #dde7fb; --muted: #5d6479; --rule: #e6dac3; --surface: #ffffff;
+    --green: #1f6f4a; --green-tint: #e3f1e8; --amber: #9a6700; --amber-tint: #fbf0d3; --red: #a8321f; --red-tint: #f9ece8;
+    --sans: 'Source Sans 3', 'Segoe UI', system-ui, sans-serif;
+    --shadow: 0 1px 0 rgba(28, 37, 65, 0.04), 0 8px 22px rgba(28, 37, 65, 0.08);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--paper); }
+  body { font-family: var(--sans); color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .slide { width: 1280px; height: 720px; padding: 44px 64px 44px; position: relative; overflow: hidden; page-break-after: always; break-after: page; background: var(--paper); display: flex; flex-direction: column; }
+  .slide:last-child { page-break-after: auto; break-after: auto; }
+  /* décor : deux formes en bas, derrière le contenu */
+  .slide::before, .slide::after { content: ''; position: absolute; border-radius: 50%; z-index: 0; }
+  .slide::before { width: 300px; height: 300px; left: -120px; bottom: -150px; background: var(--lime); opacity: 0.7; }
+  .slide::after { width: 240px; height: 240px; right: -90px; bottom: -130px; background: var(--pink); opacity: 0.6; }
+  .slide > * { position: relative; z-index: 1; }
+  h1, h2 { font-weight: 800; color: var(--ink); margin: 0; letter-spacing: -0.02em; }
+  h1 { font-size: 64px; line-height: 1.02; }
+  h2 { font-size: 38px; line-height: 1.1; }
+  h3 { font-size: 22px; font-weight: 700; color: var(--ink); margin: 0 0 10px; }
+  p { margin: 0; }
+  .eyebrow { display: inline-block; align-self: flex-start; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); background: var(--peri); padding: 4px 12px; border-radius: 999px; margin-bottom: 12px; }
+  .head { padding-bottom: 6px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }
+  .head .sub { font-size: 16px; color: var(--muted); max-width: 430px; text-align: right; }
+  .foot { position: absolute; left: 64px; right: 64px; bottom: 14px; display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); z-index: 1; }
+  .foot b { color: var(--navy); }
+  .muted { color: var(--muted); }
+  .card { background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); }
+  em { font-style: normal; color: var(--navy); }
+  code { background: var(--tint); color: var(--navy); padding: 1px 6px; border-radius: 6px; font-size: 0.92em; }
+
+  /* 1 — titre */
+  .cover { justify-content: space-between; }
+  .cover::before { width: 330px; height: 330px; left: -130px; bottom: -170px; }
+  .cover > .cover-art { position: absolute; z-index: 0; right: -130px; top: -170px; width: 520px; height: 520px; border-radius: 50%; background: var(--peri); }
+  .cover-top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .cover-top img { height: 108px; }
+  .cover-meta { text-align: right; font-size: 16px; line-height: 1.6; color: var(--ink); margin-right: 30px; margin-top: 10px; }
+  .cover-meta strong { font-size: 20px; }
+  .cover h1 { font-size: 60px; max-width: 17ch; }
+  .goal { background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); padding: 16px 24px; font-size: 20px; line-height: 1.4; max-width: 920px; color: var(--ink); }
+  .team { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .team div { background: var(--surface); border-radius: 14px; box-shadow: var(--shadow); padding: 12px 16px; font-size: 20px; font-weight: 800; color: var(--ink); }
+  .team div:nth-child(1) { border-top: 5px solid var(--peri); }
+  .team div:nth-child(2) { border-top: 5px solid var(--pink); }
+  .team div:nth-child(3) { border-top: 5px solid var(--lime); }
+  .team div:nth-child(4) { border-top: 5px solid var(--navy); }
+  .team small { display: block; font-weight: 500; font-size: 13.5px; color: var(--muted); margin-top: 2px; }
+
+  /* 2 — périmètre */
+  .scope { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-content: start; }
+  .domain { background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); padding: 16px 20px 18px; }
+  .domain h3 { font-size: 24px; display: flex; justify-content: space-between; align-items: center; }
+  .domain h3 span { font-size: 12px; font-weight: 700; color: var(--ink); background: var(--tint); padding: 2px 10px; border-radius: 999px; }
+  .domain ul { list-style: none; margin: 0; padding: 0; font-size: 18px; line-height: 1.6; }
+  .domain li b { display: inline-block; width: 54px; color: var(--navy); font-weight: 800; font-size: 15px; }
+  .scope-note { margin: 18px 0 30px; display: flex; gap: 18px; font-size: 16px; color: var(--ink); }
+  .scope-note div { background: var(--surface); border-radius: 999px; box-shadow: var(--shadow); padding: 8px 22px 8px 12px; display: flex; align-items: center; gap: 12px; }
+  .scope-note strong { color: var(--ink); font-size: 24px; font-weight: 800; min-width: 52px; text-align: center; background: var(--pink); border-radius: 999px; padding: 2px 10px; }
+  .scope-note div + div strong { background: var(--lime); }
+
+  /* 3 — tableau */
+  .table-card { padding: 14px 22px 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+  th { text-align: left; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 700; padding: 0 10px 8px 0; border-bottom: 2px solid var(--rule); }
+  td { padding: 5px 10px 5px 0; border-bottom: 1px solid var(--rule); vertical-align: middle; line-height: 1.3; }
+  tr:last-child td { border-bottom: 0; }
+  td.id { font-weight: 800; color: var(--navy); width: 56px; }
+  td.who { color: var(--muted); width: 150px; }
+  td.st { width: 126px; }
+  td.st span { display: inline-block; font-size: 12.5px; font-weight: 700; padding: 2px 11px; border-radius: 999px; background: var(--green-tint); color: var(--green); }
+  td.st.part span { background: var(--amber-tint); color: var(--amber); }
+  td.st.non span { background: var(--red-tint); color: var(--red); }
+  td.rm { color: var(--muted); }
+  .legend { display: flex; gap: 22px; font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+
+  /* 4 — écarts */
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+  .kpi { background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); padding: 14px 20px 16px; }
+  .kpi:nth-child(1) { border-top: 6px solid var(--peri); }
+  .kpi:nth-child(2) { border-top: 6px solid var(--lime); }
+  .kpi:nth-child(3) { border-top: 6px solid var(--pink); }
+  .kpi:nth-child(4) { border-top: 6px solid var(--navy); }
+  .kpi strong { display: block; font-size: 52px; font-weight: 800; color: var(--ink); line-height: 1.05; }
+  .kpi span { font-size: 15.5px; color: var(--muted); }
+  .cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .cols2 > div { display: grid; gap: 16px; align-content: start; }
+  .gap-item { background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); padding: 16px 22px 18px; }
+  .gap-item b { display: inline-block; font-size: 12px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink); background: var(--tint); padding: 2px 11px; border-radius: 999px; margin-bottom: 8px; }
+  .gap-item p { font-size: 18.5px; line-height: 1.45; }
+
+  /* 5 — architecture */
+  .arch { display: grid; grid-template-columns: 1.25fr 1fr; gap: 28px; }
+  .flow { display: grid; gap: 0; align-content: start; }
+  .node { background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); padding: 13px 18px; position: relative; align-self: start; }
+  .node + .node { margin-top: 26px; }
+  .node + .node::before { content: ''; position: absolute; left: 50%; top: -26px; height: 26px; border-left: 2px solid var(--navy); }
+  .node b { display: block; font-size: 21px; font-weight: 800; color: var(--ink); }
+  .node span { font-size: 15px; color: var(--muted); }
+  .node.ext { background: var(--tint); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 26px; position: relative; }
+  .row2 .node { margin-top: 0 !important; }
+  .row2 .node::before { display: none; }
+  .row2::before { content: ''; position: absolute; left: 50%; top: -26px; height: 26px; border-left: 2px solid var(--navy); }
+  .row2::after { content: ''; position: absolute; left: 50%; bottom: -26px; height: 26px; border-left: 2px solid var(--navy); }
+  .flow > .node:nth-of-type(3) { margin-top: 26px; }
+  .tech { list-style: none; margin: 0; padding: 6px 22px; background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); align-self: start; }
+  .tech li { display: grid; grid-template-columns: 108px 1fr; gap: 12px; padding: 11px 0; border-top: 1px solid var(--rule); font-size: 16.5px; line-height: 1.4; }
+  .tech li:first-child { border-top: 0; }
+  .tech li b { color: var(--navy); font-weight: 800; }
+  .tech li span { color: var(--muted); }
+
+  /* 6 — organisation */
+  .org { display: grid; grid-template-columns: 1.35fr 1fr; gap: 28px; }
+  .org .table-card { padding: 10px 22px; align-self: start; }
+  .org table { font-size: 16.5px; }
+  .org td { padding: 12px 12px 12px 0; }
+  .big-num { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .big-num div { background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); padding: 12px 18px 14px; }
+  .big-num div:nth-child(1) { border-top: 5px solid var(--peri); }
+  .big-num div:nth-child(2) { border-top: 5px solid var(--lime); }
+  .big-num div:nth-child(3) { border-top: 5px solid var(--pink); }
+  .big-num div:nth-child(4) { border-top: 5px solid var(--navy); }
+  .big-num strong { font-size: 44px; font-weight: 800; color: var(--ink); line-height: 1; display: block; }
+  .big-num span { font-size: 14.5px; color: var(--muted); }
+  ul.plain { margin: 0; padding: 6px 22px; list-style: none; font-size: 16.5px; line-height: 1.45; background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); }
+  ul.plain li { padding: 9px 0 9px 20px; position: relative; border-top: 1px solid var(--rule); }
+  ul.plain li:first-child { border-top: 0; }
+  ul.plain li::before { content: ''; position: absolute; left: 0; top: 17px; width: 9px; height: 9px; border-radius: 50%; background: var(--pink); }
+
+  /* 7 — démo */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; counter-reset: s; }
+  .step { counter-increment: s; background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); padding: 16px 22px 18px; position: relative; }
+  .step::before { content: counter(s); display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--peri); font-size: 20px; font-weight: 800; color: var(--ink); margin-bottom: 8px; }
+  .step:nth-child(even)::before { background: var(--pink); }
+  .step:nth-child(3n)::before { background: var(--lime); }
+  .step .actor { font-size: 13px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--navy); }
+  .step p { font-size: 19px; line-height: 1.4; margin-top: 4px; }
+  .step small { display: inline-block; margin-top: 10px; font-size: 13.5px; font-weight: 700; color: var(--ink); background: var(--tint); padding: 2px 11px; border-radius: 999px; }
+  .demo-bar { margin-top: auto; display: flex; justify-content: space-between; gap: 18px; font-size: 15.5px; color: var(--ink); margin-bottom: 22px; }
+  .demo-bar div { background: var(--surface); border-radius: 999px; box-shadow: var(--shadow); padding: 9px 22px; }
+  .demo-bar strong { color: var(--navy); }
+
+  /* 8 — bilan */
+  .three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; align-items: start; }
+  .col { background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); padding: 16px 20px 12px; }
+  .col:nth-child(1) { border-top: 6px solid var(--pink); }
+  .col:nth-child(2) { border-top: 6px solid var(--peri); }
+  .col:nth-child(3) { border-top: 6px solid var(--lime); }
+  .col h3 { font-size: 23px; }
+  .col ul { list-style: none; margin: 0; padding: 0; font-size: 16px; line-height: 1.42; }
+  .col li { padding: 8px 0; border-top: 1px solid var(--rule); }
+  .col li b { color: var(--navy); font-weight: 800; }
+  .col .own { color: var(--muted); font-size: 14.5px; }
+  .plan { display: grid; gap: 0; }
+  .plan div { border-top: 1px solid var(--rule); padding: 11px 0; font-size: 16px; line-height: 1.42; }
+  .plan b { display: block; width: fit-content; font-size: 11.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink); background: var(--tint); padding: 2px 10px; border-radius: 999px; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+
+<!-- 1 · Titre et rappel du projet -->
+<section class="slide cover">
+  <div class="cover-art"></div>
+  <div class="cover-top">
+    <img src="assets/logo-full.png" alt="UniConnect">
+    <div class="cover-meta">
+      <strong>Soutenance intermédiaire · V1</strong><br>
+      Mercredi 18 novembre 2026<br>
+      Projet PNT1 · Démarche Scrum
+    </div>
+  </div>
+  <div>
+    <p class="eyebrow">Partie 1 · Rappel du projet</p>
+    <h1>La vie associative du campus, <em>au même endroit.</em></h1>
+  </div>
+  <div class="goal">Réunir toute la vie associative du campus sur une seule plateforme web : les étudiants découvrent les clubs, y adhèrent et s’inscrivent à leurs événements ; responsables, enseignants et administration l’animent et l’encadrent.</div>
+  <div class="team">
+    <div>ABIDI<small>Découverte, adhésion, Mon espace</small></div>
+    <div>BEN HADJ YAHIA<small>Gestion de club, modération</small></div>
+    <div>KHAIROUNI<small>Comptes, rôles, administration, socle</small></div>
+    <div>LEMJID<small>Événements, inscriptions</small></div>
+  </div>
+</section>
+
+<!-- 2 · Périmètre V1 -->
+<section class="slide">
+  <div class="head">
+    <div><p class="eyebrow">Partie 1 · Périmètre V1</p><h2>14 User Stories, un parcours complet</h2></div>
+    <p class="sub">Un club existe, un étudiant le découvre, y adhère et s’inscrit à son événement. 24 points d’effort, toutes les US « Must ».</p>
+  </div>
+  <div class="scope">
+    <div class="domain"><h3>Comptes <span>2 US</span></h3><ul>
+      <li><b>US01</b>Inscription et connexion</li><li><b>US02</b>Accès selon le rôle</li></ul></div>
+    <div class="domain"><h3>Administration <span>1 US</span></h3><ul>
+      <li><b>US17</b>Créer un club, désigner son responsable</li></ul></div>
+    <div class="domain"><h3>Découverte <span>4 US</span></h3><ul>
+      <li><b>US06</b>Page d’accueil</li><li><b>US03</b>Annuaire, recherche, filtre</li><li><b>US04</b>Page d’un club</li><li><b>US05</b>Agenda des événements</li></ul></div>
+    <div class="domain"><h3>Adhésion <span>2 US</span></h3><ul>
+      <li><b>US07</b>Demande d’adhésion</li><li><b>US13</b>Mon espace</li></ul></div>
+    <div class="domain"><h3>Gestion de club <span>2 US</span></h3><ul>
+      <li><b>US08</b>Valider les demandes</li><li><b>US10</b>Annonces du club</li></ul></div>
+    <div class="domain"><h3>Événements <span>3 US</span></h3><ul>
+      <li><b>US11</b>Créer et gérer un événement</li><li><b>US12</b>S’inscrire à un événement</li><li><b>US14</b>Liste des inscrits</li></ul></div>
+  </div>
+  <div class="scope-note">
+    <div><strong>5</strong>profils : visiteur, étudiant, responsable, enseignant, administrateur</div>
+    <div><strong>V2</strong>9 décembre : encadrement, personnalisation, notifications</div>
+  </div>
+  <div class="foot"><span><b>UniConnect</b> · Soutenance V1</span><span>2 / 8</span></div>
+</section>
+
+<!-- 3 · Bilan du backlog -->
+<section class="slide">
+  <div class="head">
+    <div><p class="eyebrow">Partie 2 · Bilan d’avancement</p><h2>Bilan des 14 US de V1</h2></div>
+    <p class="sub">État réel au 18 novembre. Identifiants et ordre de priorité du backlog du 2 novembre.</p>
+  </div>
+  <div class="card table-card"><table>
+    <thead><tr><th>ID</th><th>User Story</th><th>Prévu</th><th>État réel</th><th>Ce qui est livré</th></tr></thead>
+    <tbody>
+      <tr><td class="id">US01</td><td>Inscription et connexion par e-mail</td><td class="who">Khairouni</td><td class="st"><span>Terminée</span></td><td class="rm">E-mail vérifié exigé ; compte suspendu refusé</td></tr>
+      <tr><td class="id">US02</td><td>Navigation et accès selon le rôle</td><td class="who">Khairouni</td><td class="st"><span>Terminée</span></td><td class="rm">Règles partagées front/API ; erreur 403</td></tr>
+      <tr><td class="id">US17</td><td>Créer un club, désigner son responsable</td><td class="who">Khairouni</td><td class="st"><span>Terminée</span></td><td class="rm">Création atomique ; adresse unique générée</td></tr>
+      <tr><td class="id">US03</td><td>Annuaire : recherche et filtre par catégorie</td><td class="who">Abidi</td><td class="st"><span>Terminée</span></td><td class="rm">Recherche sans accents ; filtres gardés dans l’URL</td></tr>
+      <tr><td class="id">US04</td><td>Page d’un club</td><td class="who">Abidi</td><td class="st"><span>Terminée</span></td><td class="rm">/clubs/nom-du-club ; annonces, événements, responsables</td></tr>
+      <tr><td class="id">US05</td><td>Agenda et détail d’un événement</td><td class="who">Lemjid</td><td class="st"><span>Terminée</span></td><td class="rm">Paginé par 10 ; places restantes, date limite</td></tr>
+      <tr><td class="id">US07</td><td>Demande d’adhésion, annulation, départ</td><td class="who">Abidi</td><td class="st"><span>Terminée</span></td><td class="rm">Une demande par club ; réservé aux étudiants</td></tr>
+      <tr><td class="id">US08</td><td>Accepter ou refuser les demandes</td><td class="who">Ben Hadj Yahia</td><td class="st"><span>Terminée</span></td><td class="rm">Auteur et date de la décision enregistrés</td></tr>
+      <tr><td class="id">US13</td><td>Mon espace</td><td class="who">Abidi</td><td class="st"><span>Terminée</span></td><td class="rm">Clubs, demandes avec statut, événements à venir</td></tr>
+      <tr><td class="id">US10</td><td>Annonces : publier, modifier, supprimer</td><td class="who">Ben Hadj Yahia</td><td class="st"><span>Terminée</span></td><td class="rm">Visible immédiatement sur la page du club</td></tr>
+      <tr><td class="id">US11</td><td>Créer, modifier, annuler un événement</td><td class="who">Lemjid</td><td class="st"><span>Terminée</span></td><td class="rm">Règles de dates et de capacité ; statut « annulé »</td></tr>
+      <tr><td class="id">US12</td><td>S’inscrire à un événement, se désinscrire</td><td class="who">Lemjid</td><td class="st"><span>Terminée</span></td><td class="rm">Transaction SQL : jamais au-delà de la capacité</td></tr>
+      <tr><td class="id">US14</td><td>Liste des inscrits d’un événement</td><td class="who">Ben Hadj Yahia</td><td class="st"><span>Terminée</span></td><td class="rm">Réservée aux responsables du club organisateur</td></tr>
+      <tr><td class="id">US06</td><td>Page d’accueil</td><td class="who">Abidi</td><td class="st"><span>Terminée</span></td><td class="rm">Clubs les plus suivis, prochains événements</td></tr>
+    </tbody>
+  </table></div>
+  <div class="legend"><span><i style="background:var(--green)"></i>Terminée : développée, intégrée, testée, opérationnelle</span><span><i style="background:var(--amber)"></i>Partiellement réalisée : 0</span><span><i style="background:var(--red)"></i>Non réalisée : 0</span></div>
+  <div class="foot"><span><b>UniConnect</b> · Soutenance V1</span><span>3 / 8</span></div>
+</section>
+
+<!-- 4 · Écarts prévu / réalisé -->
+<section class="slide">
+  <div class="head">
+    <div><p class="eyebrow">Partie 2 · Écarts</p><h2>Du « prévu » au « réalisé »</h2></div>
+    <p class="sub">Aucune US de V1 abandonnée ni reportée ; quatre US de V2 déjà livrées.</p>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><strong>14 / 14</strong><span>US de V1 terminées</span></div>
+    <div class="kpi"><strong>24 pts</strong><span>d’effort V1 livrés sur 24</span></div>
+    <div class="kpi"><strong>4</strong><span>US de V2 en avance (US09, US16, US21, US22)</span></div>
+    <div class="kpi"><strong>0</strong><span>US de V1 partielles ou non réalisées</span></div>
+  </div>
+  <div class="cols2">
+    <div>
+      <div class="gap-item"><b>Technologie</b><p>Le backlog prévoyait NestJS et Prisma. Nous avons livré <strong>Express et Supabase</strong> : une API plus simple à partager à quatre, une base hébergée sans installation locale.</p></div>
+      <div class="gap-item"><b>Répartition</b><p>Conforme au backlog : chaque membre porte son domaine de bout en bout (écran, API, tests). Seule exception : Ben Hadj Yahia a pris de l’avance sur V2.</p></div>
+    </div>
+    <div>
+      <div class="gap-item"><b>En avance sur V2</b><p>Modération (US21, US22), membres (US09) et contenus réservés aux membres (US16) : prévus en V2, déjà développés et testés. C’est autant de marge pour V2.</p></div>
+      <div class="gap-item"><b>Périmètre</b><p>Aucune modification du périmètre V1. Les US conditionnelles US27 et US28 restent les premières à retirer si V2 prend du retard.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span><b>UniConnect</b> · Soutenance V1</span><span>4 / 8</span></div>
+</section>
+
+<!-- 5 · Architecture -->
+<section class="slide">
+  <div class="head">
+    <div><p class="eyebrow">Partie 3 · Réalisations techniques</p><h2>Architecture de l’application</h2></div>
+    <p class="sub">Un seul dépôt, trois paquets TypeScript, une règle de permissions écrite une seule fois.</p>
+  </div>
+  <div class="arch">
+    <div class="flow">
+      <div class="node"><b>Navigateur · Angular 22</b><span>Pages, formulaires, navigation selon le rôle</span></div>
+      <div class="row2">
+        <div class="node ext"><b>Clerk</b><span>Inscription, connexion, jeton de session</span></div>
+        <div class="node"><b>packages/shared</b><span>Types, validations Zod, règle <code>can()</code></span></div>
+      </div>
+      <div class="node"><b>API REST · Express 5</b><span>routes → contrôleurs → services (règles métier) → dépôts</span></div>
+      <div class="node ext"><b>Supabase · PostgreSQL</b><span>6 tables, accès réservé à l’API, 2 fonctions SQL atomiques</span></div>
+    </div>
+    <ul class="tech">
+      <li><b>Angular</b><span>Pages et composants autonomes, signaux, états de chargement et d’erreur</span></li>
+      <li><b>Express</b><span>Une couche par responsabilité ; 403 si l’action n’est pas autorisée</span></li>
+      <li><b>Clerk</b><span>L’API vérifie le jeton, crée l’utilisateur local, refuse les comptes suspendus</span></li>
+      <li><b>Supabase</b><span>Création de club et inscription à un événement en une transaction</span></li>
+      <li><b>Partagé</b><span>Même <code>can()</code> côté écran et côté API : pas de règle dupliquée</span></li>
+      <li><b>Qualité</b><span>Vitest, intégration continue GitHub, heure du campus (UTC en base)</span></li>
+    </ul>
+  </div>
+  <div class="foot"><span><b>UniConnect</b> · Soutenance V1</span><span>5 / 8</span></div>
+</section>
+
+<!-- 6 · Organisation et réalisations -->
+<section class="slide">
+  <div class="head">
+    <div><p class="eyebrow">Partie 3 · Organisation du travail</p><h2>Qui a réalisé quoi</h2></div>
+    <p class="sub">Une branche par domaine, intégration dans <code>main</code> par Pull Request.</p>
+  </div>
+  <div class="org">
+    <div>
+      <div class="card table-card"><table>
+        <thead><tr><th>Membre</th><th>Réalisé</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Khairouni</strong></td><td class="rm">US01, US02, US17 · socle technique (dépôt, Clerk, Supabase, CI) · identité visuelle</td></tr>
+          <tr><td><strong>Ben Hadj Yahia</strong></td><td class="rm">US08, US10, US14 · en avance : US09, US16, US21, US22</td></tr>
+          <tr><td><strong>Lemjid</strong></td><td class="rm">US05, US11, US12 : agenda, événements, inscriptions sans surcapacité</td></tr>
+          <tr><td><strong>Abidi</strong></td><td class="rm">US03, US04, US06, US07, US13 : annuaire, page club, accueil, adhésion, Mon espace</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div>
+      <div class="big-num">
+        <div><strong>≈ 6 400</strong><span>lignes de code applicatif, hors tests</span></div>
+        <div><strong>270</strong><span>tests automatisés, tous verts</span></div>
+        <div><strong>3</strong><span>migrations SQL, 6 tables</span></div>
+        <div><strong>5</strong><span>profils gérés, un seul module de droits</span></div>
+      </div>
+      <ul class="plain">
+        <li>Dépôt GitHub d’équipe, intégration continue sur chaque Pull Request</li>
+        <li>Guide de démarrage : cloner, remplir <code>.env</code>, lancer</li>
+        <li>Interface alignée sur la maquette du pitch, version mobile</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span><b>UniConnect</b> · Soutenance V1</span><span>6 / 8</span></div>
+</section>
+
+<!-- 7 · Démonstration -->
+<section class="slide">
+  <div class="head">
+    <div><p class="eyebrow">Partie 4 · Démonstration sur l’application en fonctionnement</p><h2>Parcours complet : de la création du club à l’inscrit</h2></div>
+    <p class="sub">≈ 4 minutes, trois comptes préparés.</p>
+  </div>
+  <div class="steps">
+    <div class="step"><span class="actor">Administrateur</span><p>Crée le « Club Robotique » et désigne un étudiant responsable.</p><small>US17 · US02</small></div>
+    <div class="step"><span class="actor">Étudiant</span><p>Crée son compte, parcourt l’annuaire, filtre « Tech », ouvre la page du club.</p><small>US01 · US03 · US04</small></div>
+    <div class="step"><span class="actor">Étudiant</span><p>Envoie une demande d’adhésion avec un message.</p><small>US07</small></div>
+    <div class="step"><span class="actor">Responsable</span><p>Accepte la demande, publie une annonce, crée un événement de 30 places.</p><small>US08 · US10 · US11</small></div>
+    <div class="step"><span class="actor">Étudiant</span><p>Voit l’événement dans l’agenda, s’y inscrit, le retrouve dans Mon espace.</p><small>US05 · US12 · US13</small></div>
+    <div class="step"><span class="actor">Responsable</span><p>Consulte la liste des inscrits : nom, e-mail, places prises.</p><small>US14 · accueil : US06</small></div>
+  </div>
+  <div class="demo-bar">
+    <div><strong>Droits :</strong> un étudiant qui tente une action d’administration reçoit un refus (403).</div>
+    <div><strong>Sécurité :</strong> une inscription quand l’événement est complet est refusée.</div>
+  </div>
+  <div class="foot"><span><b>UniConnect</b> · Soutenance V1</span><span>7 / 8</span></div>
+</section>
+
+<!-- 8 · Bilan et perspectives V2 -->
+<section class="slide">
+  <div class="head">
+    <div><p class="eyebrow">Partie 5 · Bilan et perspectives V2</p><h2>Ce qui reste, et comment nous y allons</h2></div>
+    <p class="sub">Jusqu’à la soutenance finale du 9 décembre.</p>
+  </div>
+  <div class="three">
+    <div class="col">
+      <h3>Difficultés et solutions</h3>
+      <ul>
+        <li><b>Changement de stack</b> en cours de route : socle refait en une journée, code ancien archivé.</li>
+        <li><b>Inscriptions simultanées</b> à la dernière place : transaction SQL et contrainte d’unicité.</li>
+        <li><b>Authentification externe</b> : comptes de démonstration, test la veille.</li>
+        <li><b>Intégration à quatre</b> : une branche par domaine, historique à reprendre avec soin.</li>
+        <li><b>Heures</b> : UTC en base, affichage à l’heure du campus.</li>
+      </ul>
+    </div>
+    <div class="col">
+      <h3>Reste à faire : 11 US de V2</h3>
+      <ul>
+        <li><b>Khairouni</b> <span class="own">US18, US19, US23, US25</span></li>
+        <li><b>Abidi</b> <span class="own">US15, US20, US24, US29</span></li>
+        <li><b>Lemjid</b> <span class="own">US26 ; US27, US28 si le temps le permet</span></li>
+        <li><b>Ben Hadj Yahia</b> <span class="own">V2 déjà livrée : renfort tests et notifications</span></li>
+        <li><b>À améliorer</b> <span class="own">téléversement d’images, e-mails, règle de mot de passe, tests de bout en bout</span></li>
+      </ul>
+    </div>
+    <div class="col">
+      <h3>Calendrier</h3>
+      <div class="plan">
+        <div><b>19 – 25 novembre</b>Remarques de l’évaluation ; US18, US19, US24</div>
+        <div><b>26 nov. – 2 décembre</b>US15, US20, US26, US29, début des notifications (US25)</div>
+        <div><b>3 – 9 décembre</b>US23, finitions, tests de bout en bout, répétition de la démo</div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span><b>UniConnect</b> · Soutenance V1</span><span>8 / 8</span></div>
+</section>
+
+</body>
+</html>
