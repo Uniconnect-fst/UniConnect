@@ -1,5 +1,7 @@
 import type {
   AgendaEventDto,
+  ClubCardDto,
+  ClubDetailDto,
   ClubDto,
   ClubMemberDto,
   CurrentUser,
@@ -9,6 +11,7 @@ import type {
   MembershipRequestDto,
   MembershipRole,
   MembershipStatus,
+  MyMembershipDto,
   PostDto,
   PostInput,
   ReportDto,
@@ -27,6 +30,7 @@ import { compareRegistrations } from '../src/repositories/registration.repositor
 import type {
   ClubRepository,
   Deps,
+  DirectoryRepository,
   EventRepository,
   Identity,
   MemberRepository,
@@ -554,6 +558,100 @@ export class FakeRegistrations implements RegistrationRepository {
   }
 }
 
+/** US03, US04, US07, US13 : annuaire et adhésions de l'étudiant, sur les mêmes tables factices. */
+export class FakeDirectory implements DirectoryRepository {
+  constructor(
+    private readonly store: MembershipStore,
+    private readonly clubs: FakeClubs,
+    private readonly users: FakeUsers,
+    private readonly events: FakeEvents,
+  ) {}
+
+  private card(club: ClubDto): ClubDetailDto {
+    const memberCount = this.store.rows.filter((r) => r.clubId === club.id && r.status === 'accepte').length;
+    return { ...club, logoUrl: null, bannerUrl: null, memberCount };
+  }
+
+  private dto(r: StoredMembership): MyMembershipDto {
+    const club = this.clubs.clubs.find((c) => c.id === r.clubId)!;
+    return {
+      id: r.id,
+      clubId: r.clubId,
+      status: r.status,
+      role: r.role,
+      message: r.message,
+      createdAt: r.createdAt,
+      decidedAt: r.decidedAt,
+      club: { id: club.id, slug: club.slug, name: club.name, category: club.category, isActive: club.isActive },
+    };
+  }
+
+  async listClubs({ includeInactive }: { includeInactive: boolean }): Promise<ClubCardDto[]> {
+    return this.clubs.clubs
+      .filter((c) => includeInactive || c.isActive)
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((c) => this.card(c));
+  }
+  async findClubBySlug(slug: string) {
+    const club = this.clubs.clubs.find((c) => c.slug === slug);
+    return club ? this.card(club) : null;
+  }
+  async findClubById(id: string) {
+    const club = this.clubs.clubs.find((c) => c.id === id);
+    return club ? this.card(club) : null;
+  }
+  async listResponsables(clubId: string) {
+    return this.store.rows
+      .filter((r) => r.clubId === clubId && r.status === 'accepte' && r.role === 'responsable')
+      .map((r) => this.users.student(r.userId))
+      .map(({ id, firstName, lastName }) => ({ id, firstName, lastName }))
+      .sort((a, b) => a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName));
+  }
+  async findMembership(clubId: string, userId: string) {
+    const row = this.store.rows.find((r) => r.clubId === clubId && r.userId === userId);
+    return row ? this.dto(row) : null;
+  }
+  async createRequest(clubId: string, userId: string, message: string | null) {
+    if (this.store.rows.some((r) => r.clubId === clubId && r.userId === userId)) return 'duplicate' as const;
+    return this.dto(
+      this.store.add({
+        clubId,
+        userId,
+        status: 'en_attente',
+        role: 'membre',
+        message,
+        createdAt: new Date().toISOString(),
+        decidedAt: null,
+        decidedBy: null,
+      }),
+    );
+  }
+  async reopenRequest(membershipId: string, message: string | null) {
+    const row = this.store.rows.find((r) => r.id === membershipId && r.status === 'refuse');
+    if (!row) return null;
+    Object.assign(row, {
+      status: 'en_attente',
+      message,
+      createdAt: new Date().toISOString(),
+      decidedAt: null,
+      decidedBy: null,
+    });
+    return this.dto(row);
+  }
+  async deleteMembership(membershipId: string) {
+    this.store.rows = this.store.rows.filter((r) => r.id !== membershipId);
+  }
+  async listMembershipsOf(userId: string) {
+    return this.store.rows
+      .filter((r) => r.userId === userId)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map((r) => this.dto(r));
+  }
+  async registeredEventIds(userId: string) {
+    return [...this.events.registrations.entries()].filter(([, users]) => users.has(userId)).map(([id]) => id);
+  }
+}
+
 /** Jeton de test : `Bearer <clerkId>` ; profils Clerk declares via `profiles`. */
 export function setup(profiles: Record<string, Partial<Identity>> = {}, adminEmails: string[] = []) {
   const store = new MembershipStore();
@@ -566,6 +664,7 @@ export function setup(profiles: Record<string, Partial<Identity>> = {}, adminEma
   const events = new FakeEvents(clubs);
   const registrations = new FakeRegistrations(events);
   const reports = new FakeReports(clubs, posts, users);
+  const directory = new FakeDirectory(store, clubs, users, events);
   const deps: Deps = {
     identity: {
       async getClerkId(req) {
@@ -591,6 +690,7 @@ export function setup(profiles: Record<string, Partial<Identity>> = {}, adminEma
     events,
     registrations,
     reports,
+    directory,
     adminEmails: new Set(adminEmails),
   };
   return {

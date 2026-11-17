@@ -153,3 +153,23 @@ describe('decideReportSchema (US22)', () => {
     expect(decideReportSchema.safeParse({}).success).toBe(false);
   });
 });
+
+describe('US03 / US07 - annuaire et demande d’adhésion', () => {
+  it('normalizeSearch ignore accents, casse et espaces autour', async () => {
+    const { normalizeSearch } = await import('./schemas.js');
+    expect(normalizeSearch('  Théâtre ÉTUDIANT ')).toBe('theatre etudiant');
+  });
+  it('clubDirectoryQuerySchema : valeurs par défaut et catégorie contrôlée', async () => {
+    const { clubDirectoryQuerySchema } = await import('./schemas.js');
+    expect(clubDirectoryQuerySchema.parse({})).toEqual({ q: '' });
+    expect(clubDirectoryQuerySchema.parse({ q: ' robot ', category: 'tech' })).toEqual({ q: 'robot', category: 'tech' });
+    expect(clubDirectoryQuerySchema.safeParse({ category: 'xxx' }).success).toBe(false);
+  });
+  it('membershipRequestSchema : message facultatif, vide = null, 500 caractères au plus', async () => {
+    const { membershipRequestSchema } = await import('./schemas.js');
+    expect(membershipRequestSchema.parse({})).toEqual({ message: null });
+    expect(membershipRequestSchema.parse({ message: '   ' })).toEqual({ message: null });
+    expect(membershipRequestSchema.parse({ message: ' Bonjour ' })).toEqual({ message: 'Bonjour' });
+    expect(membershipRequestSchema.safeParse({ message: 'x'.repeat(501) }).success).toBe(false);
+  });
+});

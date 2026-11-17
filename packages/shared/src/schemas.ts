@@ -13,6 +13,33 @@ export const studentSearchSchema = z.object({
   q: z.string().trim().max(100).default(''),
 });
 
+/** US03 : recherche dans l'annuaire des clubs (nom + catégorie). */
+export const clubDirectoryQuerySchema = z.object({
+  q: z.string().trim().max(100).default(''),
+  category: z.enum(CLUB_CATEGORIES).optional(),
+});
+export type ClubDirectoryQuery = z.infer<typeof clubDirectoryQuerySchema>;
+
+/** US07 : demande d'adhésion, avec un message facultatif. */
+export const membershipRequestSchema = z.object({
+  message: z
+    .string()
+    .trim()
+    .max(500, 'Message trop long')
+    .optional()
+    .transform((value) => (value ? value : null)),
+});
+export type MembershipRequestInput = z.infer<typeof membershipRequestSchema>;
+
+/** US03 : texte comparable sans tenir compte des accents ni de la casse (« Théâtre » = « theatre »). */
+export function normalizeSearch(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
 /** US08 : décision du responsable sur une demande d'adhésion. */
 export const MEMBERSHIP_DECISIONS = ['accepte', 'refuse'] as const;
 export const decideMembershipSchema = z.object({
