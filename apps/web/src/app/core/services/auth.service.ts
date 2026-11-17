@@ -33,7 +33,7 @@ export class AuthService {
       localization: frFR,
       signInUrl: '/connexion',
       signUpUrl: '/inscription',
-      appearance: { variables: { colorPrimary: '#4f46e5', borderRadius: '0.6rem' } },
+      appearance: { variables: { colorPrimary: '#0a4fd6', borderRadius: '0.6rem' } },
     });
     this.clerk.addListener(() => void this.refresh());
     await this.refresh();

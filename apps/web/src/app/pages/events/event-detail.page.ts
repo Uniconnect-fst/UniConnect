@@ -59,7 +59,7 @@ import { formatEventDate, placesLabel, remainingPlaces } from './event-format';
             <dt>Lieu</dt>
             <dd>{{ e.location }}</dd>
             <dt>Club organisateur</dt>
-            <dd>{{ e.club.name }}</dd>
+            <dd><a [routerLink]="['/clubs', e.club.slug]">{{ e.club.name }}</a></dd>
             <dt>Places</dt>
             <dd>
               <span class="badge" [class.warn]="remaining(e) === 0">{{ places(e) }}</span>

@@ -6,7 +6,9 @@ import { AgendaPage } from './pages/events/agenda.page';
 import { EventDetailPage } from './pages/events/event-detail.page';
 import { HomePage } from './pages/home/home.page';
 import { ManageClubPage } from './pages/manage-club/manage-club.page';
-import { PlaceholderPage } from './pages/placeholder/placeholder.page';
+import { ClubPage } from './pages/clubs/club.page';
+import { ClubsPage } from './pages/clubs/clubs.page';
+import { MySpacePage } from './pages/my-space/my-space.page';
 import { SignInPage } from './pages/auth/sign-in.page';
 import { SignUpPage } from './pages/auth/sign-up.page';
 
@@ -14,13 +16,15 @@ export const routes: Routes = [
   { path: '', component: HomePage },
   { path: 'connexion', component: SignInPage },
   { path: 'inscription', component: SignUpPage },
+  // US03 + US04 : annuaire et page d'un club (visiteurs acceptés)
+  { path: 'clubs', component: ClubsPage },
+  { path: 'clubs/:slug', component: ClubPage },
   // US05 : agenda public (visiteurs acceptés)
   { path: 'evenements', component: AgendaPage },
   { path: 'evenements/:eventId', component: EventDetailPage },
   {
     path: 'mon-espace',
-    component: PlaceholderPage,
-    data: { title: 'Mon espace', story: 'US13' },
+    component: MySpacePage, // US13
     canActivate: [permissionGuard('nav:mon-espace')],
   },
   {

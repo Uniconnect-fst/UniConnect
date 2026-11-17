@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import type { ClubDto, MembershipRequestDto } from '@uniconnect/shared';
 import { environment } from '../../../environments/environment';
 import { ManageClubPage } from './manage-club.page';
@@ -36,7 +37,7 @@ describe('ManageClubPage (US08)', () => {
   async function setup(requests: MembershipRequestDto[] = [sami]) {
     TestBed.configureTestingModule({
       imports: [ManageClubPage],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
     const fixture = TestBed.createComponent(ManageClubPage);
     const http = TestBed.inject(HttpTestingController);
