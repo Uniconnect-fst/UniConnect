@@ -7,21 +7,37 @@ Durée visée : **4 minutes** sur les 10 de présentation. Parcours du backlog, 
 1. `main` à jour sur tous les postes : la Pull Request des US d'Abidi et de l'interface est fusionnée, `npm install`, `npm test` vert.
 2. Migrations Supabase appliquées (les 3 fichiers de `supabase/migrations/`, dont `20261116000000_reports.sql`).
 3. `.env` rempli : `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, clés Clerk, `ADMIN_EMAILS` (e-mail de l'administrateur de la démo).
-4. Données propres : supprimer les clubs et annonces de test (« aaazzaza », « Grande promo !!! »), garder un jeu propre.
+4. Données : lancer `npm run seed`. Les clubs et annonces de test des coéquipiers (« aaazzaza », « Club Robotique », « Grande promo !!! ») ne sont pas supprimés par le script : les retirer à la main dans Supabase, ou prévenir l'équipe.
 5. Lancer l'API et le front chacun dans sa fenêtre PowerShell :
    - `npm run dev -w @uniconnect/api`
    - `npm run start -w @uniconnect/web`
 6. Ouvrir http://localhost:4200 et tester le parcours une fois en entier avant de passer.
 
-## Comptes à préparer
+## Données de démonstration
 
-| Rôle | Compte | Remarque |
+`npm run seed` (à la racine, `.env` rempli) crée dans Supabase 8 clubs réalistes (GDG on Campus FST, Sécurinets, Club Théâtre, ATIA, Club Échecs, Club Entrepreneuriat, Club Solidarité, Club Astronomie) avec leurs responsables, ≈ 110 adhésions, des demandes en attente, 14 annonces (dont deux réservées aux membres), 15 événements et leurs inscriptions. Les dates sont relatives au jour d'exécution : **relancer la commande le matin de la démonstration**. Le script est rejouable : il ne remet à zéro que ces 8 clubs.
+
+Cas déjà prêts : un événement **complet** (Initiation au hacking éthique, 12 / 12), un événement **annulé** (conférence cloud), un événement aux **inscriptions closes** (Répétition ouverte), des contenus **réservés aux membres**, un club **officiel**, un compte **suspendu**.
+
+## Comptes de connexion
+
+Les comptes existent dans Clerk (adresses `...+clerk_test@example.com`) et sont reliés par le script. Le mot de passe des comptes de démonstration doit être vérifié avant la soutenance ; en cas de doute, le réinitialiser dans Clerk. Code de vérification Clerk de développement : `424242`.
+
+| Rôle | Compte | Utilité dans la démo |
 |---|---|---|
-| Administrateur | e-mail listé dans `ADMIN_EMAILS` | se connecter une fois avant la démo |
-| Étudiant responsable | `responsable+clerk_test@example.com` | doit exister dans la base (une connexion suffit) |
-| Étudiant | créé en direct : `etudiant1+clerk_test@example.com` | le code de vérification Clerk est `424242` |
+| Administrateur | `karim.benyoussef+clerk_test@example.com` | créer un club, désigner un responsable (US17) |
+| Responsable | `rania.ayari+clerk_test@example.com` | gère le GDG : 3 demandes en attente, annonces, événements, inscrits |
+| Responsable | `nadia.trabelsi+clerk_test@example.com` | gère le Club Théâtre |
+| Étudiant, rien d'inscrit | `hela.mansouri+clerk_test@example.com` | parcours en direct : rejoindre un club, s'inscrire |
+| Étudiant, Mon espace rempli | `yassine.gharbi+clerk_test@example.com` | 2 clubs, 1 demande, 2 événements |
+| Enseignant | `oussama.mejri+clerk_test@example.com` | vérifier qu'il n'a pas les droits d'administration en V1 |
+| Compte suspendu | `youssef.masmoudi+clerk_test@example.com` | connexion refusée (US01) |
 
-Règle de mot de passe actuelle : 15 caractères minimum. Prévoir un mot de passe long et connu de l'équipe.
+Les autres comptes (`eya.chaabane`, `mariem.jaziri`, `ines.belhadj`, `firas.dridi`, `salma.zouari`, `amira.sassi`, `wassim.jlassi`) sont des étudiants avec des demandes ou des adhésions variées.
+
+Les ≈ 40 autres profils n'ont pas de connexion : ils servent seulement de membres et d'inscrits.
+
+Règle de mot de passe actuelle de l'instance Clerk : 15 caractères minimum.
 
 Utiliser trois profils de navigateur (ou fenêtres privées) pour ne pas se déconnecter à chaque changement de rôle.
 

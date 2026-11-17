@@ -14,6 +14,7 @@
     "dev": "npm run build -w @uniconnect/shared && concurrently -k -n shared,api,web -c magenta,blue,green \"npm run dev -w @uniconnect/shared\" \"npm run dev -w @uniconnect/api\" \"npm run start -w @uniconnect/web\"",
     "build": "npm run build -w @uniconnect/shared && npm run build -w @uniconnect/api && npm run build -w @uniconnect/web",
     "test": "npm run build -w @uniconnect/shared && npm run test -w @uniconnect/shared --if-present && npm run test -w @uniconnect/api --if-present && npm run test -w @uniconnect/web --if-present",
+    "seed": "node --env-file=.env supabase/seed/seed.mjs",
     "typecheck": "npm run build -w @uniconnect/shared && npm run typecheck --workspaces --if-present"
   },
   "devDependencies": {

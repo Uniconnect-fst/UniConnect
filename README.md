@@ -20,6 +20,8 @@ Prerequis : Node >= 22.22.3 (`.nvmrc`), git. Angular CLI 22 refuse de demarrer a
 3. Appliquer `supabase/migrations/*.sql` dans Supabase (SQL Editor) - une seule fois par projet
 4. `npm run dev` : shared (watch) + API http://localhost:3000 + Angular http://localhost:4200
 
+Données de démonstration : `npm run seed` crée des clubs, membres, annonces et événements réalistes dans Supabase (rejouable, dates relatives à la veille de la démonstration). Détails dans `docs/soutenance-v1/DEMO.md`.
+
 Commandes : `npm run typecheck` - `npm test` - `npm run build`.
 
 ## Architecture auth
