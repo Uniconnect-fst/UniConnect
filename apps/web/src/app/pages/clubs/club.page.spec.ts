@@ -102,6 +102,16 @@ describe('ClubPage (US04, US07)', () => {
     expect(text()).toContain('4 membres');
   });
 
+  it('affiche les trois chiffres du club : membres, événements à venir, annonces', async () => {
+    const { el } = await setup(null, pageDto());
+    const stats = [...el.querySelectorAll('.stat')].map((s) => [s.querySelector('dt')?.textContent?.trim(), s.querySelector('dd')?.textContent?.trim()]);
+    expect(stats).toEqual([
+      ['Membres', '4'],
+      ['Événements à venir', '0'],
+      ['Annonces', '1'],
+    ]);
+  });
+
   it('visiteur : invité à se connecter pour rejoindre le club', async () => {
     const { text, button } = await setup(null, pageDto());
     expect(text()).toContain('Connectez-vous avec un compte étudiant');
