@@ -22,7 +22,7 @@ import { ClubCardComponent } from '../../components/club-card/club-card.componen
       <header class="page-head">
         <p class="eyebrow">Annuaire</p>
         <h1>Les clubs du campus</h1>
-        <p class="muted">Trouvez les clubs qui vous ressemblent.</p>
+        <p class="muted">Tous les clubs actifs, par ordre alphabétique.</p>
       </header>
 
       <div class="toolbar">
@@ -31,7 +31,7 @@ import { ClubCardComponent } from '../../components/club-card/club-card.componen
           <input
             type="search"
             aria-label="Rechercher un club par son nom"
-            placeholder="Rechercher un club…"
+            placeholder="Nom d’un club"
             [value]="draft()"
             (input)="onSearch($any($event.target).value)"
           />
@@ -76,7 +76,7 @@ import { ClubCardComponent } from '../../components/club-card/club-card.componen
             <p><strong>Aucun club ne correspond</strong></p>
             @if (filtered()) {
               <p class="muted">Essayez un autre nom ou une autre catégorie.</p>
-              <div class="actions center">
+              <div class="actions">
                 <button type="button" class="btn ghost small" (click)="reset()">Effacer les filtres</button>
               </div>
             } @else {

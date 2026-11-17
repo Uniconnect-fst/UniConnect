@@ -22,7 +22,7 @@ import { AuthService } from '../../core/services/auth.service';
     <section class="page">
       <header class="page-head">
         <p class="eyebrow">Mon espace</p>
-        <h1>Bonjour {{ auth.user()?.firstName || '' }}</h1>
+        <h1>{{ auth.user()?.firstName || 'Mon espace' }}, voici votre activité</h1>
         <p class="muted">Vos clubs, vos demandes d’adhésion et vos prochains événements.</p>
       </header>
 
@@ -45,7 +45,7 @@ import { AuthService } from '../../core/services/auth.service';
         <section class="card stack" aria-labelledby="my-clubs-title">
           <div class="section-head">
             <h2 id="my-clubs-title">Mes clubs</h2>
-            <span class="badge">{{ s.clubs.length }}</span>
+            <span class="muted">{{ s.clubs.length }}</span>
           </div>
           @if (s.clubs.length > 0) {
             <ul class="rows">
@@ -68,7 +68,7 @@ import { AuthService } from '../../core/services/auth.service';
         <section class="card stack" aria-labelledby="my-requests-title">
           <div class="section-head">
             <h2 id="my-requests-title">Mes demandes d’adhésion</h2>
-            <span class="badge">{{ s.requests.length }}</span>
+            <span class="muted">{{ s.requests.length }}</span>
           </div>
           @if (s.requests.length > 0) {
             <ul class="rows">
@@ -97,14 +97,14 @@ import { AuthService } from '../../core/services/auth.service';
         <section class="stack" aria-labelledby="my-events-title">
           <div class="section-head">
             <h2 id="my-events-title">Mes événements à venir</h2>
-            <span class="badge">{{ s.events.length }}</span>
+            <span class="muted">{{ s.events.length }}</span>
           </div>
           @if (s.events.length > 0) {
             <app-event-list [events]="s.events" />
           } @else {
             <div class="card empty">
-              <p class="muted">Vous n’êtes inscrit à aucun événement à venir.</p>
-              <div class="actions center"><a routerLink="/evenements" class="btn primary small">Voir l’agenda</a></div>
+              <p>Vous n’êtes inscrit à aucun événement à venir.</p>
+              <div class="actions"><a routerLink="/evenements" class="btn primary small">Voir l’agenda</a></div>
             </div>
           }
         </section>

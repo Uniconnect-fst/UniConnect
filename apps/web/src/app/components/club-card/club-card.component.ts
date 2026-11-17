@@ -9,7 +9,7 @@ export function clubInitials(name: string): string {
   return letters.toUpperCase();
 }
 
-/** US03 : carte d'un club (logo, catégorie, nombre de membres), cliquable vers sa page. */
+/** US03 : ligne de l'annuaire (logo, catégorie, nombre de membres), cliquable vers la page du club. */
 @Component({
   selector: 'app-club-card',
   imports: [RouterLink],
@@ -24,18 +24,22 @@ export function clubInitials(name: string): string {
       </span>
       <span class="club-card-body">
         <strong class="club-card-name">{{ club().name }}</strong>
-        <span class="club-card-tags">
-          <span class="chip category">{{ categoryLabel() }}</span>
-          @if (club().isOfficial) {
-            <span class="chip official">Officiel</span>
-          }
-          @if (!club().isActive) {
-            <span class="badge warn">Désactivé</span>
-          }
-        </span>
         @if (club().description) {
           <span class="club-card-text">{{ club().description }}</span>
         }
+        @if (club().isOfficial || !club().isActive) {
+          <span class="club-card-tags">
+            @if (club().isOfficial) {
+              <span class="chip official">Officiel</span>
+            }
+            @if (!club().isActive) {
+              <span class="badge warn">Désactivé</span>
+            }
+          </span>
+        }
+      </span>
+      <span class="club-card-side">
+        <span class="chip category">{{ categoryLabel() }}</span>
         <span class="club-card-meta">{{ membersLabel() }}</span>
       </span>
     </a>

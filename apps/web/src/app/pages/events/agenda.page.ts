@@ -54,7 +54,7 @@ import { eventDay, eventMonth, formatEventDate, placesLabel, remainingPlaces } f
               </div>
             </li>
           } @empty {
-            <li class="card empty wide-cell">
+            <li class="card empty">
               <p>Aucun événement à venir pour le moment.</p>
             </li>
           }

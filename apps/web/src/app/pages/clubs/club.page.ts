@@ -32,14 +32,16 @@ type Notice = { kind: 'success' | 'error'; text: string };
         <div class="card empty">
           <p><strong>Club introuvable</strong></p>
           <p class="muted">Ce club n’existe pas ou n’est plus actif.</p>
-          <div class="actions center"><a routerLink="/clubs" class="btn primary small">Voir l’annuaire</a></div>
+          <div class="actions"><a routerLink="/clubs" class="btn primary small">Voir l’annuaire</a></div>
         </div>
       } @else if (error()) {
         <p class="notice error" role="alert">Impossible de charger ce club. Réessayez dans un instant.</p>
         <button type="button" class="btn ghost small" (click)="load()">Réessayer</button>
       } @else if (page(); as p) {
-        <header class="club-header card" [attr.data-category]="p.club.category">
-          <div class="club-banner" [style.background-image]="p.club.bannerUrl ? 'url(' + p.club.bannerUrl + ')' : null"></div>
+        <header class="club-header" [attr.data-category]="p.club.category">
+          @if (p.club.bannerUrl; as banner) {
+            <div class="club-banner" [style.background-image]="'url(' + banner + ')'"></div>
+          }
           <div class="club-identity">
             <span class="club-avatar large" aria-hidden="true">
               @if (p.club.logoUrl; as logo) {
@@ -49,24 +51,32 @@ type Notice = { kind: 'success' | 'error'; text: string };
               }
             </span>
             <div class="club-title">
-              <h1>{{ p.club.name }}</h1>
               <div class="club-card-tags">
                 <span class="chip category">{{ categoryLabels[p.club.category] }}</span>
                 @if (p.club.isOfficial) {
-                  <span class="chip official">Officiel</span>
+                  <span class="chip official">Club officiel</span>
                 }
                 @if (!p.club.isActive) {
                   <span class="badge warn">Désactivé — visible des administrateurs</span>
                 }
-                <span class="muted">{{ membersLabel() }}</span>
               </div>
+              <h1>{{ p.club.name }}</h1>
+              <p class="muted">
+                {{ membersLabel() }}
+                @if (p.responsables.length > 0) {
+                  · {{ p.responsables.length > 1 ? 'Responsables' : 'Responsable' }} :
+                  @for (r of p.responsables; track r.id; let last = $last) {
+                    {{ r.firstName }} {{ r.lastName }}{{ last ? '' : ', ' }}
+                  }
+                }
+              </p>
             </div>
           </div>
         </header>
 
         <div class="club-layout">
           <div class="stack">
-            <section class="card stack" aria-labelledby="about-title">
+            <section class="stack" aria-labelledby="about-title">
               <h2 id="about-title">À propos</h2>
               @if (p.club.description) {
                 <p class="post-content">{{ p.club.description }}</p>
@@ -80,7 +90,7 @@ type Notice = { kind: 'success' | 'error'; text: string };
               @if (p.posts.length > 0) {
                 <ul class="posts">
                   @for (post of p.posts; track post.id) {
-                    <li class="card post">
+                    <li class="post">
                       <div class="post-head">
                         <strong>
                           {{ post.title }}
@@ -109,7 +119,7 @@ type Notice = { kind: 'success' | 'error'; text: string };
                   }
                 </ul>
               } @else {
-                <div class="card empty"><p class="muted">Aucune annonce pour le moment.</p></div>
+                <p class="hint">Les responsables n’ont encore rien publié.</p>
               }
             </section>
 
@@ -118,13 +128,13 @@ type Notice = { kind: 'success' | 'error'; text: string };
               @if (p.events.length > 0) {
                 <app-event-list [events]="p.events" />
               } @else {
-                <div class="card empty"><p class="muted">Aucun événement à venir.</p></div>
+                <p class="hint">Aucun événement à venir. <a routerLink="/evenements">Voir l’agenda du campus</a></p>
               }
             </section>
           </div>
 
           <aside class="stack">
-            <section class="card stack" aria-labelledby="join-title">
+            <section class="panel" aria-labelledby="join-title">
               <h2 id="join-title">Adhésion</h2>
 
               @if (notice(); as n) {
@@ -196,22 +206,6 @@ type Notice = { kind: 'success' | 'error'; text: string };
                   <p class="hint">Envoyez une demande : un responsable du club l’acceptera ou la refusera.</p>
                   <button type="button" class="btn primary" (click)="composing.set(true)">Rejoindre le club</button>
                 }
-              }
-            </section>
-
-            <section class="card stack" aria-labelledby="team-title">
-              <h2 id="team-title">Responsables</h2>
-              @if (p.responsables.length > 0) {
-                <ul class="people">
-                  @for (r of p.responsables; track r.id) {
-                    <li>
-                      <span class="person-avatar" aria-hidden="true">{{ (r.firstName[0] || '') + (r.lastName[0] || '') }}</span>
-                      {{ r.firstName }} {{ r.lastName }}
-                    </li>
-                  }
-                </ul>
-              } @else {
-                <p class="hint">Aucun responsable pour le moment.</p>
               }
             </section>
 
