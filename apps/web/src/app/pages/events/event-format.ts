@@ -16,6 +16,16 @@ export function remainingPlaces(event: Pick<EventDto, 'capacity' | 'registeredCo
   return Math.max(0, event.capacity - event.registeredCount);
 }
 
+/** La date limite d'inscription est passée. */
+export function registrationClosed(event: Pick<EventDto, 'registrationDeadline'>, now = Date.now()): boolean {
+  return now > Date.parse(event.registrationDeadline);
+}
+
+/** Pastille des listes : « Inscriptions closes » après la date limite, sinon les places restantes. */
+export function availabilityLabel(event: Pick<EventDto, 'capacity' | 'registeredCount' | 'registrationDeadline'>): string {
+  return registrationClosed(event) ? 'Inscriptions closes' : placesLabel(event);
+}
+
 /** « 18 places restantes », « 1 place restante » ou « Complet ». */
 export function placesLabel(event: Pick<EventDto, 'capacity' | 'registeredCount'>): string {
   const left = remainingPlaces(event);

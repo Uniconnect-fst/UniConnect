@@ -5,7 +5,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { agendaQuerySchema, type AgendaEventDto, type AgendaPageDto } from '@uniconnect/shared';
 import { firstValueFrom, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { eventDay, eventMonth, formatEventDate, placesLabel, remainingPlaces } from './event-format';
+import { availabilityLabel, eventDay, eventMonth, formatEventDate, registrationClosed, remainingPlaces } from './event-format';
 
 /** US05 : agenda des événements à venir, triés par date et paginés (`/evenements?page=2`). */
 @Component({
@@ -43,7 +43,7 @@ import { eventDay, eventMonth, formatEventDate, placesLabel, remainingPlaces } f
                 @if (e.status === 'annule') {
                   <span class="badge warn">Annulé</span>
                 } @else {
-                  <span class="badge" [class.warn]="remaining(e) === 0">{{ places(e) }}</span>
+                  <span class="badge" [class.warn]="remaining(e) === 0" [class.pending]="closed(e) && remaining(e) > 0">{{ places(e) }}</span>
                 }
                 @if (e.visibility === 'membres') {
                   <span class="badge">Membres uniquement</span>
@@ -101,7 +101,8 @@ export class AgendaPage {
   protected readonly day = eventDay;
   protected readonly month = eventMonth;
   protected readonly remaining = remainingPlaces;
-  protected readonly places = placesLabel;
+  protected readonly places = availabilityLabel;
+  protected readonly closed = registrationClosed;
 
   private lastLoad = 0;
 

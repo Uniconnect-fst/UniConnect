@@ -1,7 +1,14 @@
 import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { AgendaEventDto, EventDto } from '@uniconnect/shared';
-import { eventDay, eventMonth, formatEventDate, placesLabel, remainingPlaces } from '../../pages/events/event-format';
+import {
+  availabilityLabel,
+  eventDay,
+  eventMonth,
+  formatEventDate,
+  registrationClosed,
+  remainingPlaces,
+} from '../../pages/events/event-format';
 
 /** Liste d'événements (accueil, page d'un club, Mon espace) : date, lieu, places, lien vers le détail. */
 @Component({
@@ -28,7 +35,7 @@ import { eventDay, eventMonth, formatEventDate, placesLabel, remainingPlaces } f
             @if (e.status === 'annule') {
               <span class="badge warn">Annulé</span>
             } @else {
-              <span class="badge" [class.warn]="remaining(e) === 0">{{ places(e) }}</span>
+              <span class="badge" [class.warn]="remaining(e) === 0" [class.pending]="closed(e) && remaining(e) > 0">{{ places(e) }}</span>
             }
             @if (e.visibility === 'membres') {
               <span class="badge">Membres uniquement</span>
@@ -49,6 +56,7 @@ export class EventListComponent {
   protected readonly month = eventMonth;
   protected readonly formatDate = formatEventDate;
   protected readonly remaining = remainingPlaces;
-  protected readonly places = placesLabel;
+  protected readonly places = availabilityLabel;
+  protected readonly closed = registrationClosed;
   protected readonly clubOf = (e: EventDto | AgendaEventDto) => ('club' in e ? e.club : null);
 }

@@ -7,6 +7,13 @@ import { environment } from '../../../environments/environment';
 import { AgendaPage } from './agenda.page';
 
 describe('AgendaPage (US05)', () => {
+  // Les données du test sont datées : on fige l'horloge avant leur date limite d'inscription.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-20T10:00:00Z'));
+  });
+  afterEach(() => vi.useRealTimers());
+
   const atelier: AgendaEventDto = {
     id: 'b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b3c4d5e',
     clubId: 'c1',
@@ -81,6 +88,14 @@ describe('AgendaPage (US05)', () => {
     expect(text()).toContain('Annulé');
   });
 
+  it('après la date limite d’inscription, la pastille indique « Inscriptions closes »', async () => {
+    vi.setSystemTime(new Date('2026-12-01T08:00:00Z'));
+    const { http, text, settle } = await setup();
+    http.expectOne(isAgenda(1)).flush({ events: [atelier], page: 1, pageSize: 10, total: 1 });
+    await settle();
+    expect(text()).toContain('Inscriptions closes');
+    expect(text()).not.toContain('places restantes');
+  });
   it('message clair quand aucun événement n’est à venir', async () => {
     const { http, text, settle } = await setup();
     http.expectOne(isAgenda(1)).flush({ events: [], page: 1, pageSize: 10, total: 0 });
