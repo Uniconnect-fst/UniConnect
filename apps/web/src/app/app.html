@@ -17,6 +17,9 @@
       @if (allowed('nav:gerer-club')) {
         <a routerLink="/gerer-mon-club" routerLinkActive="active">Gérer mon club</a>
       }
+      @if (allowed('nav:clubs-officiels')) {
+        <a routerLink="/administration/clubs" routerLinkActive="active">Clubs officiels</a>
+      }
       @if (allowed('nav:administration')) {
         <a routerLink="/administration" routerLinkActive="active">Administration</a>
       }

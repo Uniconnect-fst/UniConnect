@@ -1,21 +1,22 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CLUB_CATEGORY_LABELS, normalizeSearch, type ClubCardDto } from '@uniconnect/shared';
+import { CLUB_CATEGORY_LABELS, can, normalizeSearch, type ClubCardDto } from '@uniconnect/shared';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { apiErrorMessage } from '../../core/format';
+import { AuthService } from '../../core/services/auth.service';
 import { AdminNavComponent } from './admin-nav.component';
 
-/** US18 : désactiver ou réactiver un club (rien n'est supprimé). */
+/** US18 : désactiver ou réactiver un club (rien n'est supprimé) ; US20 : un enseignant supervise les clubs officiels. */
 @Component({
   selector: 'app-admin-clubs-page',
   imports: [AdminNavComponent, RouterLink],
   template: `
     <section class="page wide">
       <header class="page-head">
-        <p class="eyebrow">Administration</p>
-        <h1>Clubs</h1>
+        <p class="eyebrow">{{ teacher() ? 'Espace enseignant' : 'Administration' }}</p>
+        <h1>{{ teacher() ? 'Clubs officiels' : 'Clubs' }}</h1>
         <p class="muted">Un club désactivé disparaît de l’annuaire et de l’agenda ; sa réactivation retrouve toutes ses données.</p>
         <app-admin-nav />
       </header>
@@ -38,13 +39,18 @@ import { AdminNavComponent } from './admin-nav.component';
         <p class="notice error" role="alert">Impossible de charger les clubs.</p>
         <button type="button" class="btn ghost small" (click)="load()">Réessayer</button>
       } @else if (shown().length === 0) {
-        <div class="card empty"><p><strong>Aucun club ne correspond</strong></p></div>
+        <div class="card empty"><p><strong>{{ clubs().length === 0 && teacher() ? 'Aucun club officiel pour le moment' : 'Aucun club ne correspond' }}</strong></p></div>
       } @else {
         <ul class="admin-rows">
           @for (c of shown(); track c.id) {
             <li class="admin-row" [class.is-off]="!c.isActive">
               <div class="admin-row-main">
-                <a class="agenda-title" [routerLink]="['/clubs', c.slug]">{{ c.name }}</a>
+                @if (c.isActive || !teacher()) {
+                  <a class="agenda-title" [routerLink]="['/clubs', c.slug]">{{ c.name }}</a>
+                } @else {
+                  <!-- La page d'un club désactivé n'est visible que des administrateurs (US04). -->
+                  <span class="agenda-title">{{ c.name }}</span>
+                }
                 <small class="muted">
                   {{ categoryLabels[c.category] }} · {{ c.memberCount }} {{ c.memberCount > 1 ? 'membres' : 'membre' }}
                   @if (c.isOfficial) {
@@ -81,6 +87,10 @@ export class AdminClubsPage {
   private readonly http = inject(HttpClient);
   protected readonly categoryLabels = CLUB_CATEGORY_LABELS;
 
+  /** US20 : un enseignant ne voit et ne crée que des clubs officiels. */
+  private readonly auth = inject(AuthService);
+  protected readonly teacher = computed(() => can(this.auth.user(), 'nav:clubs-officiels'));
+
   protected readonly clubs = signal<ClubCardDto[]>([]);
   protected readonly filter = signal('');
   protected readonly loading = signal(true);
@@ -102,8 +112,8 @@ export class AdminClubsPage {
     this.loading.set(true);
     this.error.set(false);
     try {
-      // L'administrateur reçoit aussi les clubs désactivés.
-      this.clubs.set((await firstValueFrom(this.http.get<{ clubs: ClubCardDto[] }>(`${environment.apiUrl}/clubs`))).clubs);
+      // Clubs désactivés compris ; seulement les officiels pour un enseignant.
+      this.clubs.set((await firstValueFrom(this.http.get<{ clubs: ClubCardDto[] }>(`${environment.apiUrl}/admin/clubs`))).clubs);
     } catch {
       this.error.set(true);
     } finally {
