@@ -7,14 +7,15 @@ import { environment } from '../../../environments/environment';
 import { ClubEventsComponent } from '../../components/club-events/club-events.component';
 import { ClubMembersComponent } from '../../components/club-members/club-members.component';
 import { ClubPostsComponent } from '../../components/club-posts/club-posts.component';
+import { ClubStatsComponent } from '../../components/club-stats/club-stats.component';
 import { apiErrorMessage, formatDateTime, httpStatus, studyDetails } from '../../core/format';
 
 type Decision = 'accepte' | 'refuse';
 
-/** « Gérer mon club » — US08 : demandes d'adhésion ; US09 : membres ; US10 : annonces ; US11 : événements du club. */
+/** « Gérer mon club » — US08 : demandes d'adhésion ; US09 : membres ; US10 : annonces ; US11 : événements du club ; US28 : statistiques. */
 @Component({
   selector: 'app-manage-club-page',
-  imports: [RouterLink, ClubEventsComponent, ClubMembersComponent, ClubPostsComponent],
+  imports: [RouterLink, ClubEventsComponent, ClubMembersComponent, ClubPostsComponent, ClubStatsComponent],
   template: `
     <section class="page">
       <header class="page-head">
@@ -100,6 +101,8 @@ type Decision = 'accepte' | 'refuse';
             </ul>
           }
         </section>
+
+        <app-club-stats [clubId]="club()!.id" [refresh]="membersRefresh()" />
 
         <app-club-members [clubId]="club()!.id" [refresh]="membersRefresh()" />
 

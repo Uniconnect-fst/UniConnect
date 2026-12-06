@@ -121,11 +121,52 @@ export interface AgendaEventDto extends EventDto {
   club: { id: string; slug: string; name: string };
 }
 
-/** US05 + US12 : détail d'un événement, et si l'utilisateur connecté y est inscrit. */
+/** US05 + US12 + US27 : détail d'un événement, et la situation de l'utilisateur connecté. */
 export interface EventDetailDto {
   event: AgendaEventDto;
   /** Toujours false pour un visiteur non connecté. */
   isRegistered: boolean;
+  /** US27 : rang (1 = prochain promu) dans la liste d'attente ; null si l'utilisateur n'y est pas. */
+  waitlistPosition: number | null;
+}
+
+/** US28 : un mois de l'évolution des membres du club. */
+export interface MemberGrowthPoint {
+  /** Mois au format « 2026-11 », à l'heure du campus. */
+  month: string;
+  /** Membres acceptés ce mois-là. */
+  newMembers: number;
+  /** Total de membres à la fin de ce mois. */
+  totalMembers: number;
+}
+
+/** US28 : taux de remplissage d'un événement. */
+export interface EventFillDto {
+  id: string;
+  title: string;
+  startsAt: string;
+  capacity: number;
+  registeredCount: number;
+  /** Pourcentage entier, 0 à 100. */
+  fillRate: number;
+}
+
+/** US28 : statistiques d'un club, pour ses responsables. */
+export interface ClubStatsDto {
+  memberCount: number;
+  pendingRequests: number;
+  postCount: number;
+  upcomingEventCount: number;
+  /** Événements non annulés déjà passés ou à venir. */
+  eventCount: number;
+  /** Inscriptions sur l'ensemble des événements non annulés. */
+  totalRegistrations: number;
+  /** Taux de remplissage moyen des événements non annulés, en pourcentage ; null s'il n'y en a pas. */
+  averageFillRate: number | null;
+  /** Les six derniers mois, du plus ancien au plus récent. */
+  memberGrowth: MemberGrowthPoint[];
+  /** Événements non annulés, les plus récents d'abord (dix au plus). */
+  events: EventFillDto[];
 }
 
 /** US05 : une page de l'agenda (événements à venir, du plus proche au plus lointain). */

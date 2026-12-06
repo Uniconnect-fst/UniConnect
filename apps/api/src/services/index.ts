@@ -7,6 +7,7 @@ import { MembershipService } from './membership.service.js';
 import { PostService } from './post.service.js';
 import { RegistrationService } from './registration.service.js';
 import { ReportService } from './report.service.js';
+import { StatsService } from './stats.service.js';
 import { StudentService } from './student.service.js';
 import { UserService } from './user.service.js';
 
@@ -21,6 +22,7 @@ export interface Services {
   reports: ReportService;
   directory: DirectoryService;
   students: StudentService;
+  stats: StatsService;
 }
 
 export function createServices(deps: Deps): Services {
@@ -35,5 +37,6 @@ export function createServices(deps: Deps): Services {
     reports: new ReportService(deps),
     directory: new DirectoryService(deps),
     students: new StudentService(deps),
+    stats: new StatsService(deps),
   };
 }
