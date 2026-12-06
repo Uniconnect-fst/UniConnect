@@ -11,6 +11,7 @@ import { HomePage } from './pages/home/home.page';
 import { ManageClubPage } from './pages/manage-club/manage-club.page';
 import { ClubPage } from './pages/clubs/club.page';
 import { ClubsPage } from './pages/clubs/clubs.page';
+import { CampusMapPage } from './pages/campus/campus-map.page';
 import { MySpacePage } from './pages/my-space/my-space.page';
 import { NotificationsPage } from './pages/notifications/notifications.page';
 import { SignInPage } from './pages/auth/sign-in.page';
@@ -23,6 +24,7 @@ export const routes: Routes = [
   // US03 + US04 : annuaire et page d'un club (visiteurs acceptés)
   { path: 'clubs', component: ClubsPage },
   { path: 'clubs/:slug', component: ClubPage },
+  { path: 'carte', component: CampusMapPage },
   // US05 : agenda public (visiteurs acceptés)
   { path: 'evenements', component: AgendaPage },
   { path: 'evenements/:eventId', component: EventDetailPage },

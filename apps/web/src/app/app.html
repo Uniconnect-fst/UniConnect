@@ -10,6 +10,7 @@
     <nav aria-label="Navigation principale">
       <a routerLink="/clubs" routerLinkActive="active">Clubs</a>
       <a routerLink="/evenements" routerLinkActive="active">Événements</a>
+      <a routerLink="/carte" routerLinkActive="active">Carte du campus</a>
       @if (allowed('nav:mon-espace')) {
         <a routerLink="/mon-espace" routerLinkActive="active">Mon espace</a>
       }
@@ -64,5 +65,6 @@
   <nav aria-label="Liens de pied de page">
     <a routerLink="/clubs">Clubs</a>
     <a routerLink="/evenements">Événements</a>
+    <a routerLink="/carte">Carte du campus</a>
   </nav>
 </footer>
