@@ -3,6 +3,7 @@ import type {
   AdminUserDto,
   AgendaEventDto,
   ClubCardDto,
+  ClubCategory,
   ClubDetailDto,
   ClubDto,
   ClubMemberDto,
@@ -204,6 +205,11 @@ export interface UpcomingEventsQuery {
   includeHidden: boolean;
   /** US16 : clubs dont les événements « membres » sont visibles ; 'all' pour un administrateur. */
   memberClubIds: readonly string[] | 'all';
+  /** US29 : filtres facultatifs ; l'événement commence dans [from, before[ (instants ISO). */
+  clubSlug?: string;
+  category?: ClubCategory;
+  from?: string;
+  before?: string;
 }
 
 export interface RegistrationRepository {

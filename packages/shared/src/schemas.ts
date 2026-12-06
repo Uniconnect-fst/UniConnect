@@ -97,11 +97,22 @@ export const eventInputSchema = z
   });
 export type EventInput = z.infer<typeof eventInputSchema>;
 
-/** US05 : agenda des événements à venir, paginé (`?page=2`). */
+/** US05 : agenda des événements à venir, paginé (`?page=2`) ; US29 : filtres combinables. */
 export const AGENDA_PAGE_SIZE = 10;
 export const agendaQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(10000).default(1),
+  /** Adresse (slug) du club organisateur. */
+  club: z.string().regex(/^[a-z0-9-]{1,80}$/, 'Club invalide').optional(),
+  category: z.enum(CLUB_CATEGORIES).optional(),
+  /** Période, jours inclus, à l'heure du campus (« 2026-12-09 »). */
+  from: z.string().date('Date invalide').optional(),
+  to: z.string().date('Date invalide').optional(),
 });
+export type AgendaQuery = z.infer<typeof agendaQuerySchema>;
+
+/** US29 : instant ISO où commence un jour du campus (Tunis : UTC+1 toute l'année), décalé de `plusDays` jours. */
+export const campusDayStart = (day: string, plusDays = 0): string =>
+  new Date(Date.parse(`${day}T00:00:00+01:00`) + plusDays * 86_400_000).toISOString();
 
 /** US21 : signalement d'un contenu (motif + commentaire, obligatoire pour « autre »). */
 export const reportInputSchema = z

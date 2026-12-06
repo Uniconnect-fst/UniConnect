@@ -142,10 +142,14 @@ export class SupabaseEventRepository implements EventRepository {
     return { events: ((data ?? []) as unknown as AgendaRow[]).map(toAgendaEvent), total: count ?? 0 };
   }
 
-  /** Filtres de l'agenda : à venir, non masqué, club actif, visibilité autorisée. */
+  /** Filtres de l'agenda : à venir, non masqué, club actif, visibilité autorisée, et filtres choisis (US29). */
   private upcoming(q: UpcomingEventsQuery, columns: string, head = false) {
     let query = this.db.from('events').select(columns, { count: 'exact', head }).gt('starts_at', q.after);
     if (!q.includeHidden) query = query.eq('is_hidden', false).eq('clubs.is_active', true);
+    if (q.clubSlug) query = query.eq('clubs.slug', q.clubSlug);
+    if (q.category) query = query.eq('clubs.category', q.category);
+    if (q.from) query = query.gte('starts_at', q.from);
+    if (q.before) query = query.lt('starts_at', q.before);
     if (q.memberClubIds !== 'all') {
       query =
         q.memberClubIds.length > 0

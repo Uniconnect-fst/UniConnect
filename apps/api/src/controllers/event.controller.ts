@@ -30,10 +30,10 @@ export function eventController({ events }: Pick<Services, 'events'>) {
     res.json({ event: await events.cancel(clubId, eventIdOf(req), req.user!) });
   };
 
-  /** US05 : agenda des événements à venir (visiteurs acceptés). */
+  /** US05 + US29 : agenda des événements à venir, filtrable (visiteurs acceptés). */
   const listUpcoming: RequestHandler = async (req, res) => {
-    const { page } = agendaQuerySchema.parse(req.query);
-    res.json(await events.listUpcoming(req.user ?? null, page));
+    const query = agendaQuerySchema.parse(req.query);
+    res.json(await events.listUpcoming(req.user ?? null, query));
   };
 
   /** US05 : détail d'un événement (visiteurs acceptés). */

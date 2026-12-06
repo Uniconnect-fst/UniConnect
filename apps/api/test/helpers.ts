@@ -455,6 +455,16 @@ export class FakeEvents implements EventRepository {
     const all = this.events
       .filter((e) => Date.parse(e.startsAt) > Date.parse(q.after) && this.isShown(e, q.includeHidden))
       .filter((e) => e.visibility === 'public' || q.memberClubIds === 'all' || q.memberClubIds.includes(e.clubId))
+      .filter((e) => {
+        const club = this.clubs.clubs.find((c) => c.id === e.clubId)!;
+        const at = Date.parse(e.startsAt);
+        return (
+          (!q.clubSlug || club.slug === q.clubSlug) &&
+          (!q.category || club.category === q.category) &&
+          (!q.from || at >= Date.parse(q.from)) &&
+          (!q.before || at < Date.parse(q.before))
+        );
+      })
       .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt) || a.id.localeCompare(b.id));
     const from = (q.page - 1) * q.pageSize;
     return { events: all.slice(from, from + q.pageSize).map((e) => this.withClub(e)), total: all.length };
