@@ -12,6 +12,7 @@ import {
   SupabasePostRepository,
   SupabaseRegistrationRepository,
   SupabaseReportRepository,
+  SupabaseStatsRepository,
   SupabaseUserRepository,
 } from './repositories/index.js';
 
@@ -31,6 +32,7 @@ const app = createApp(
     registrations: new SupabaseRegistrationRepository(db),
     reports: new SupabaseReportRepository(db),
     directory: new SupabaseDirectoryRepository(db),
+    stats: new SupabaseStatsRepository(db),
     adminEmails: new Set(env.ADMIN_EMAILS),
   },
 );

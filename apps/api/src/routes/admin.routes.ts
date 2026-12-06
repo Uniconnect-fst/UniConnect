@@ -12,6 +12,10 @@ export function adminRoutes(services: Services): Router {
 
   router.get('/admin/students', requirePermission('user:search'), admin.searchStudents); // US17
   router.post('/admin/clubs', requirePermission('club:create'), admin.createClub); // US17
+  router.get('/admin/stats', requirePermission('stats:view'), admin.getStats); // US23
+  router.get('/admin/users', requirePermission('user:manage'), admin.listUsers); // US19
+  router.patch('/admin/users/:userId', requirePermission('user:manage'), admin.updateUser); // US19
+  router.patch('/admin/clubs/:clubId/status', requirePermission('club:toggle'), admin.setClubStatus); // US18
   router.get('/admin/reports', requirePermission('report:handle'), reports.listOpen); // US22
   router.post('/admin/reports/:reportId/decision', requirePermission('report:handle'), reports.decide); // US22
 

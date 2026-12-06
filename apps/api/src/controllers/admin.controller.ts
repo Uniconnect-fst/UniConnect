@@ -1,9 +1,16 @@
-import { createClubSchema, studentSearchSchema } from '@uniconnect/shared';
+import {
+  adminUserQuerySchema,
+  clubStatusSchema,
+  createClubSchema,
+  studentSearchSchema,
+  updateUserSchema,
+} from '@uniconnect/shared';
 import type { RequestHandler } from 'express';
+import { clubIdOf, uuidParam } from '../lib/params.js';
 import type { Services } from '../services/index.js';
 
-/** US17 : administration des clubs. */
-export function adminController({ users, clubs }: Pick<Services, 'users' | 'clubs'>) {
+/** Espace administration : clubs (US17, US18), comptes (US19), chiffres clés (US23). */
+export function adminController({ users, clubs, accounts, stats }: Pick<Services, 'users' | 'clubs' | 'accounts' | 'stats'>) {
   const searchStudents: RequestHandler = async (req, res) => {
     const { q } = studentSearchSchema.parse(req.query);
     res.json({ students: await users.searchStudents(q) });
@@ -14,5 +21,26 @@ export function adminController({ users, clubs }: Pick<Services, 'users' | 'club
     res.status(201).json({ club: await clubs.create(input, req.user!.id) });
   };
 
-  return { searchStudents, createClub };
+  const setClubStatus: RequestHandler = async (req, res) => {
+    const { clubId } = clubIdOf(req);
+    const { isActive } = clubStatusSchema.parse(req.body);
+    res.json({ club: await clubs.setActive(clubId, isActive) });
+  };
+
+  const listUsers: RequestHandler = async (req, res) => {
+    const { q } = adminUserQuerySchema.parse(req.query);
+    res.json({ users: await accounts.list(q) });
+  };
+
+  const updateUser: RequestHandler = async (req, res) => {
+    const userId = uuidParam(req, 'userId', 'Compte invalide');
+    const patch = updateUserSchema.parse(req.body);
+    res.json({ user: await accounts.update(req.user!, userId, patch) });
+  };
+
+  const getStats: RequestHandler = async (_req, res) => {
+    res.json({ stats: await stats.get() });
+  };
+
+  return { searchStudents, createClub, setClubStatus, listUsers, updateUser, getStats };
 }

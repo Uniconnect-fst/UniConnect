@@ -14,7 +14,11 @@ export type Action =
   | 'event:register'
   | 'membership:request'
   | 'report:create'
-  | 'report:handle';
+  | 'report:handle'
+  | 'user:manage'
+  | 'stats:view'
+  | 'club:toggle'
+  | 'notifications:read';
 
 export interface Actor {
   role: UserRole;
@@ -38,7 +42,12 @@ export function can(actor: Actor | null | undefined, action: Action, resource: R
     case 'club:create':
     case 'user:search':
     case 'report:handle': // US22
+    case 'user:manage': // US19
+    case 'stats:view': // US23
+    case 'club:toggle': // US18
       return isAdmin;
+    case 'notifications:read': // US25
+      return true;
     case 'club:manage':
       return isAdmin || (resource.clubId !== undefined && actor.managedClubIds.includes(resource.clubId));
     case 'event:register':

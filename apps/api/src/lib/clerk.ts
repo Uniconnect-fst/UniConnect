@@ -16,4 +16,9 @@ export const clerkIdentityProvider: IdentityProvider = {
       lastName: user.lastName ?? '',
     };
   },
+  /** US19 : un compte suspendu ne peut plus se connecter ; la réactivation lève le blocage. */
+  async setBanned(clerkId, banned) {
+    if (banned) await clerkClient.users.banUser(clerkId);
+    else await clerkClient.users.unbanUser(clerkId);
+  },
 };

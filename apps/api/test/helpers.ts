@@ -1,4 +1,5 @@
 import type {
+  AdminUserDto,
   AgendaEventDto,
   ClubCardDto,
   ClubDetailDto,
@@ -41,6 +42,7 @@ import type {
   PostRepository,
   RegistrationResult,
   ReportRepository,
+  StatsRepository,
   UpcomingEventsQuery,
   UserRepository,
 } from '../src/types/domain.js';
@@ -78,7 +80,7 @@ export class MembershipStore {
   }
 }
 
-type StoredUser = CurrentUser & { clerkId: string; filiere: string | null; niveau: string | null };
+type StoredUser = CurrentUser & { clerkId: string; filiere: string | null; niveau: string | null; createdAt: string };
 
 export class FakeUsers implements UserRepository {
   users: StoredUser[] = [];
@@ -102,6 +104,7 @@ export class FakeUsers implements UserRepository {
       status: 'actif' as const,
       filiere: null,
       niveau: null,
+      createdAt: new Date().toISOString(),
       // Comme en base : calculé à partir des adhésions « responsable » acceptées.
       get managedClubIds() {
         return store.managedClubIds(this.id);
@@ -119,6 +122,35 @@ export class FakeUsers implements UserRepository {
 
   async setStatus(id: string, status: UserStatus) {
     this.users.find((u) => u.id === id)!.status = status;
+  }
+
+  private admin(u: StoredUser): AdminUserDto {
+    return {
+      id: u.id,
+      email: u.email,
+      firstName: u.firstName,
+      lastName: u.lastName,
+      role: u.role,
+      status: u.status,
+      createdAt: u.createdAt,
+    };
+  }
+  async list(q: string): Promise<AdminUserDto[]> {
+    const needle = q.toLowerCase();
+    return this.users
+      .filter((u) => `${u.firstName} ${u.lastName} ${u.email}`.toLowerCase().includes(needle))
+      .map((u) => this.admin(u))
+      .sort((a, b) => a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName));
+  }
+  async findAdmin(id: string) {
+    const u = this.users.find((x) => x.id === id);
+    return u ? this.admin(u) : null;
+  }
+  async setRole(id: string, role: UserRole) {
+    this.users.find((u) => u.id === id)!.role = role;
+  }
+  async clerkIdOf(id: string) {
+    return this.users.find((u) => u.id === id)?.clerkId ?? null;
   }
 
   student(userId: string) {
@@ -157,6 +189,12 @@ export class FakeClubs implements ClubRepository {
   }
   async findByIds(ids: readonly string[]) {
     return this.clubs.filter((c) => ids.includes(c.id)).sort((a, b) => a.name.localeCompare(b.name));
+  }
+  async setActive(id: string, isActive: boolean) {
+    const club = this.clubs.find((c) => c.id === id);
+    if (!club) return null;
+    club.isActive = isActive;
+    return club;
   }
 }
 
@@ -331,7 +369,7 @@ export class FakePosts implements PostRepository {
 
 export class FakeEvents implements EventRepository {
   events: EventDto[] = [];
-  private clock = Date.parse('2026-11-01T08:00:00Z');
+  private clock = Date.now() - 3_600_000;
   constructor(private readonly clubs: FakeClubs) {}
 
   private now() {
@@ -419,6 +457,19 @@ export class FakeEvents implements EventRepository {
     return this.events
       .filter((e) => eventIds.includes(e.id) && this.isShown(e, false))
       .map((e) => this.withClub(e));
+  }
+
+  async listRecentForClubs(clubIds: readonly string[], since: string) {
+    return this.events
+      .filter(
+        (e) =>
+          clubIds.includes(e.clubId) &&
+          !e.isHidden &&
+          e.status === 'planifie' &&
+          e.createdAt >= since &&
+          Date.parse(e.startsAt) > Date.now(),
+      )
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
   /** Inscrits par événement (table event_registrations). */
@@ -541,6 +592,31 @@ export class FakeReports implements ReportRepository {
     const at = new Date().toISOString();
     for (const r of open) Object.assign(r, { status, handledBy, handledAt: at });
     return open.map((r) => r.id);
+  }
+}
+
+/** US23 : chiffres clés calculés sur les mêmes tables factices. */
+export class FakeStats implements StatsRepository {
+  constructor(
+    private readonly users: FakeUsers,
+    private readonly clubs: FakeClubs,
+    private readonly events: FakeEvents,
+    private readonly reports: FakeReports,
+  ) {}
+
+  async counts() {
+    return {
+      users: this.users.users.length,
+      activeClubs: this.clubs.clubs.filter((c) => c.isActive).length,
+      upcomingEvents: this.events.events.filter(
+        (e) =>
+          e.status === 'planifie' &&
+          !e.isHidden &&
+          Date.parse(e.startsAt) > Date.now() &&
+          !!this.clubs.clubs.find((c) => c.id === e.clubId)?.isActive,
+      ).length,
+      openReports: this.reports.reports.filter((r) => r.status === 'ouvert').length,
+    };
   }
 }
 
@@ -674,8 +750,14 @@ export function setup(profiles: Record<string, Partial<Identity>> = {}, adminEma
   const registrations = new FakeRegistrations(events);
   const reports = new FakeReports(clubs, posts, users);
   const directory = new FakeDirectory(store, clubs, users, events);
+  const stats = new FakeStats(users, clubs, events, reports);
+  /** US19 : blocages de connexion demandés au fournisseur d'identité. */
+  const bans: { clerkId: string; banned: boolean }[] = [];
   const deps: Deps = {
     identity: {
+      async setBanned(clerkId, banned) {
+        bans.push({ clerkId, banned });
+      },
       async getClerkId(req) {
         const h = req.headers.authorization;
         return h?.startsWith('Bearer ') ? h.slice(7) : null;
@@ -700,6 +782,7 @@ export function setup(profiles: Record<string, Partial<Identity>> = {}, adminEma
     registrations,
     reports,
     directory,
+    stats,
     adminEmails: new Set(adminEmails),
   };
   return {
@@ -713,5 +796,7 @@ export function setup(profiles: Record<string, Partial<Identity>> = {}, adminEma
     events,
     registrations,
     reports,
+    stats,
+    bans,
   };
 }

@@ -51,4 +51,15 @@ export class SupabaseClubRepository implements ClubRepository {
     if (error) throw error;
     return ((data ?? []) as ClubRow[]).map(toClub);
   }
+
+  async setActive(id: string, isActive: boolean): Promise<ClubDto | null> {
+    const { data, error } = await this.db
+      .from('clubs')
+      .update({ is_active: isActive, updated_at: new Date().toISOString() })
+      .eq('id', id)
+      .select(CLUB_COLUMNS)
+      .maybeSingle();
+    if (error) throw error;
+    return data ? toClub(data as ClubRow) : null;
+  }
 }

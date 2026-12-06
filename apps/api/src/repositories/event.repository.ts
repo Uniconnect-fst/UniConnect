@@ -154,6 +154,22 @@ export class SupabaseEventRepository implements EventRepository {
     return data ? toAgendaEvent(data as unknown as AgendaRow) : null;
   }
 
+  async listRecentForClubs(clubIds: readonly string[], since: string): Promise<EventDto[]> {
+    if (clubIds.length === 0) return [];
+    const { data, error } = await this.db
+      .from('events')
+      .select(EVENT_COLUMNS)
+      .in('club_id', [...clubIds])
+      .eq('is_hidden', false)
+      .eq('status', 'planifie')
+      .gte('created_at', since)
+      .gt('starts_at', new Date().toISOString())
+      .order('created_at', { ascending: false })
+      .limit(50);
+    if (error) throw error;
+    return ((data ?? []) as unknown as EventRow[]).map(toEvent);
+  }
+
   async findManyWithClub(eventIds: string[]): Promise<AgendaEventDto[]> {
     if (eventIds.length === 0) return [];
     const { data, error } = await this.db

@@ -241,6 +241,39 @@ export interface HomeDto {
   upcomingEvents: AgendaEventDto[];
 }
 
+/** US19 : compte tel que l'administration le voit dans la liste des comptes. */
+export interface AdminUserDto {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: UserRole;
+  status: UserStatus;
+  createdAt: string;
+}
+
+/** US23 : chiffres clés de la plateforme. */
+export interface AdminStatsDto {
+  users: number;
+  activeClubs: number;
+  upcomingEvents: number;
+  openReports: number;
+}
+
+/** US25 : nature d'une notification. */
+export type NotificationKind = 'membership_accepted' | 'membership_refused' | 'responsable_designated' | 'event_published';
+
+/** US25 : notification de l'étudiant connecté (calculée à partir de ses adhésions et des événements de ses clubs). */
+export interface NotificationDto {
+  id: string;
+  kind: NotificationKind;
+  title: string;
+  body: string;
+  createdAt: string;
+  /** Adresse de l'application vers l'élément concerné. */
+  link: string;
+}
+
 /** Corps d'erreur uniforme de l'API. */
 export interface ApiErrorBody {
   error: { code: string; message: string; details?: unknown };

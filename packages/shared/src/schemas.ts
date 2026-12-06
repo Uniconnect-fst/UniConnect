@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CLUB_CATEGORIES, REPORT_REASONS, REPORT_TARGET_TYPES, VISIBILITIES } from './enums.js';
+import { CLUB_CATEGORIES, USER_ROLES, USER_STATUSES, REPORT_REASONS, REPORT_TARGET_TYPES, VISIBILITIES } from './enums.js';
 
 export const createClubSchema = z.object({
   name: z.string().trim().min(2, 'Nom trop court').max(80, 'Nom trop long'),
@@ -144,3 +144,21 @@ export function slugify(value: string): string {
     .slice(0, 60)
     .replace(/-+$/g, '');
 }
+
+/** US19 : recherche dans la liste des comptes (nom ou e-mail). */
+export const adminUserQuerySchema = z.object({
+  q: z.string().trim().max(100).default(''),
+});
+
+/** US19 : changement de rôle et/ou suspension ou réactivation d'un compte. */
+export const updateUserSchema = z
+  .object({
+    role: z.enum(USER_ROLES).optional(),
+    status: z.enum(USER_STATUSES).optional(),
+  })
+  .refine((v) => v.role !== undefined || v.status !== undefined, { message: 'Rien à modifier' });
+export type UpdateUserInput = z.infer<typeof updateUserSchema>;
+
+/** US18 : désactivation ou réactivation d'un club. */
+export const clubStatusSchema = z.object({ isActive: z.boolean() });
+export type ClubStatusInput = z.infer<typeof clubStatusSchema>;

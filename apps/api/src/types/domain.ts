@@ -1,4 +1,6 @@
 import type {
+  AdminStatsDto,
+  AdminUserDto,
   AgendaEventDto,
   ClubCardDto,
   ClubDetailDto,
@@ -41,6 +43,8 @@ export interface IdentityProvider {
   /** Id Clerk de la session de la requete, ou null si non authentifiee. */
   getClerkId(req: Request): Promise<string | null>;
   fetchProfile(clerkId: string): Promise<Identity>;
+  /** US19 : bloque ou débloque la connexion d'un compte côté fournisseur d'identité. */
+  setBanned(clerkId: string, banned: boolean): Promise<void>;
 }
 
 export interface UserRepository {
@@ -50,6 +54,14 @@ export interface UserRepository {
   searchStudents(query: string): Promise<StudentSummary[]>;
   /** US22 : suspension d'un compte. */
   setStatus(id: string, status: UserStatus): Promise<void>;
+  /** US19 : comptes (nom ou e-mail contenant `query`), par ordre alphabétique. */
+  list(query: string): Promise<AdminUserDto[]>;
+  /** US19 : un compte tel que l'administration le voit, ou null. */
+  findAdmin(id: string): Promise<AdminUserDto | null>;
+  /** US19 : changement de rôle. */
+  setRole(id: string, role: UserRole): Promise<void>;
+  /** US19 : identifiant du compte chez le fournisseur d'identité, ou null. */
+  clerkIdOf(id: string): Promise<string | null>;
 }
 
 export interface NewClub {
@@ -67,6 +79,8 @@ export interface ClubRepository {
   createWithResponsable(club: NewClub): Promise<ClubDto | 'slug_taken'>;
   /** Clubs correspondant aux ids donnes, tries par nom. */
   findByIds(ids: readonly string[]): Promise<ClubDto[]>;
+  /** US18 : désactive ou réactive un club ; null s'il n'existe pas. */
+  setActive(id: string, isActive: boolean): Promise<ClubDto | null>;
 }
 
 export interface MembershipRepository {
@@ -130,6 +144,8 @@ export interface EventRepository {
   update(clubId: string, eventId: string, input: EventInput): Promise<EventDto | 'not_found'>;
   /** Passe l'événement au statut « annule » ; 'not_found' s'il n'existe pas dans ce club. */
   cancel(clubId: string, eventId: string): Promise<EventDto | 'not_found'>;
+  /** US25 : événements publiés (créés) depuis `since` dans ces clubs, à venir, non annulés ni masqués. */
+  listRecentForClubs(clubIds: readonly string[], since: string): Promise<EventDto[]>;
   /** US05 : une page des événements qui commencent après `after`, du plus proche au plus lointain. */
   listUpcoming(query: UpcomingEventsQuery): Promise<{ events: AgendaEventDto[]; total: number }>;
   /**
@@ -204,6 +220,11 @@ export interface DirectoryRepository {
   registeredEventIds(userId: string): Promise<string[]>;
 }
 
+/** US23 : chiffres clés de la plateforme. */
+export interface StatsRepository {
+  counts(): Promise<AdminStatsDto>;
+}
+
 /** Dépendances externes injectées dans l'application (réelles en production, factices en test). */
 export interface Deps {
   identity: IdentityProvider;
@@ -216,6 +237,7 @@ export interface Deps {
   registrations: RegistrationRepository;
   reports: ReportRepository;
   directory: DirectoryRepository;
+  stats: StatsRepository;
   /** E-mails promus administrateur a leur premiere connexion (amorcage). */
   adminEmails: ReadonlySet<string>;
 }

@@ -6,4 +6,5 @@ export { SupabaseMembershipRepository } from './membership.repository.js';
 export { SupabasePostRepository } from './post.repository.js';
 export { SupabaseRegistrationRepository } from './registration.repository.js';
 export { SupabaseReportRepository } from './report.repository.js';
+export { SupabaseStatsRepository } from './stats.repository.js';
 export { SupabaseUserRepository } from './user.repository.js';

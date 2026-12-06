@@ -1,5 +1,6 @@
 import type {
   ClubCategory,
+  UserStatus,
   MembershipRole,
   MembershipStatus,
   ReportReason,
@@ -76,4 +77,10 @@ export const MEMBERSHIP_STATUS_LABELS: Record<MembershipStatus, string> = {
   en_attente: 'En attente',
   accepte: 'Acceptée',
   refuse: 'Refusée',
+};
+
+/** US19 : statut d'un compte. */
+export const USER_STATUS_LABELS: Record<UserStatus, string> = {
+  actif: 'Actif',
+  suspendu: 'Suspendu',
 };

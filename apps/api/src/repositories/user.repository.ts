@@ -1,4 +1,4 @@
-import type { CurrentUser, StudentSummary, UserRole, UserStatus } from '@uniconnect/shared';
+import type { AdminUserDto, CurrentUser, StudentSummary, UserRole, UserStatus } from '@uniconnect/shared';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Identity, UserRepository } from '../types/domain.js';
 import { UNIQUE_VIOLATION } from './rows.js';
@@ -13,6 +13,21 @@ interface UserRow {
 }
 
 const USER_COLUMNS = 'id,email,first_name,last_name,role,status';
+const ADMIN_COLUMNS = 'id,email,first_name,last_name,role,status,created_at';
+
+interface AdminRow extends UserRow {
+  created_at: string;
+}
+
+const toAdminUser = (r: AdminRow): AdminUserDto => ({
+  id: r.id,
+  email: r.email,
+  firstName: r.first_name,
+  lastName: r.last_name,
+  role: r.role,
+  status: r.status,
+  createdAt: r.created_at,
+});
 
 export class SupabaseUserRepository implements UserRepository {
   constructor(private readonly db: SupabaseClient) {}
@@ -97,5 +112,37 @@ export class SupabaseUserRepository implements UserRepository {
       .update({ status, updated_at: new Date().toISOString() })
       .eq('id', id);
     if (error) throw error;
+  }
+
+  async list(query: string): Promise<AdminUserDto[]> {
+    // Retire les caractères qui ont un sens dans la syntaxe de filtre PostgREST.
+    const term = query.replace(/[%,()*\\:."']/g, ' ').trim();
+    let request = this.db.from('users').select(ADMIN_COLUMNS).order('last_name').order('first_name').limit(200);
+    if (term) {
+      request = request.or(`first_name.ilike.%${term}%,last_name.ilike.%${term}%,email.ilike.%${term}%`);
+    }
+    const { data, error } = await request;
+    if (error) throw error;
+    return ((data ?? []) as AdminRow[]).map(toAdminUser);
+  }
+
+  async findAdmin(id: string): Promise<AdminUserDto | null> {
+    const { data, error } = await this.db.from('users').select(ADMIN_COLUMNS).eq('id', id).maybeSingle();
+    if (error) throw error;
+    return data ? toAdminUser(data as AdminRow) : null;
+  }
+
+  async setRole(id: string, role: UserRole): Promise<void> {
+    const { error } = await this.db
+      .from('users')
+      .update({ role, updated_at: new Date().toISOString() })
+      .eq('id', id);
+    if (error) throw error;
+  }
+
+  async clerkIdOf(id: string): Promise<string | null> {
+    const { data, error } = await this.db.from('users').select('clerk_id').eq('id', id).maybeSingle();
+    if (error) throw error;
+    return (data as { clerk_id: string } | null)?.clerk_id ?? null;
   }
 }

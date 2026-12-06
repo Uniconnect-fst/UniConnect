@@ -33,6 +33,13 @@ export class ClubService {
     throw new HttpError(409, 'Impossible de générer une adresse unique pour ce club', 'SLUG_CONFLICT');
   }
 
+  /** US18 : désactive ou réactive un club ; rien n'est supprimé, la réactivation retrouve toutes les données. */
+  async setActive(clubId: string, isActive: boolean): Promise<ClubDto> {
+    const club = await this.deps.clubs.setActive(clubId, isActive);
+    if (!club) throw new HttpError(404, 'Club introuvable', 'NOT_FOUND');
+    return club;
+  }
+
   /** Clubs gérés par l'utilisateur (sélecteur de « Gérer mon club »). */
   listManagedBy(user: CurrentUser): Promise<ClubDto[]> {
     return this.deps.clubs.findByIds(user.managedClubIds);
