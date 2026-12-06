@@ -189,6 +189,21 @@ export const profileInputSchema = z.object({
 });
 export type ProfileInput = z.infer<typeof profileInputSchema>;
 
+/** US15 : profil du club modifié par ses responsables (les images sont envoyées à part). */
+export const clubProfileSchema = z.object({
+  description: z.string().trim().max(2000, 'Description trop longue (2000 caractères maximum)'),
+  category: z.enum(CLUB_CATEGORIES, { message: 'Catégorie invalide' }),
+});
+export type ClubProfileInput = z.infer<typeof clubProfileSchema>;
+
+/** US15 : images du club et limites de téléversement. */
+export const CLUB_IMAGE_KINDS = ['logo', 'banner'] as const;
+export const clubImageKindSchema = z.enum(CLUB_IMAGE_KINDS, { message: 'Image invalide' });
+export type ClubImageKind = (typeof CLUB_IMAGE_KINDS)[number];
+export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+export type ImageType = (typeof IMAGE_TYPES)[number];
+export const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+
 /** US18 : désactivation ou réactivation d'un club. */
 export const clubStatusSchema = z.object({ isActive: z.boolean() });
 export type ClubStatusInput = z.infer<typeof clubStatusSchema>;

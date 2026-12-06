@@ -1,6 +1,7 @@
 export { SupabaseClubRepository } from './club.repository.js';
 export { SupabaseDirectoryRepository } from './directory.repository.js';
 export { SupabaseEventRepository } from './event.repository.js';
+export { SupabaseImageRepository } from './image.repository.js';
 export { SupabaseMemberRepository } from './member.repository.js';
 export { SupabaseMembershipRepository } from './membership.repository.js';
 export { SupabasePostRepository } from './post.repository.js';

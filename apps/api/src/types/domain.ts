@@ -6,6 +6,8 @@ import type {
   ClubCategory,
   ClubDetailDto,
   ClubDto,
+  ClubProfileInput,
+  ImageType,
   ClubMemberDto,
   CurrentUser,
   DecideMembershipInput,
@@ -88,6 +90,18 @@ export interface ClubRepository {
   findByIds(ids: readonly string[]): Promise<ClubDto[]>;
   /** US18 : désactive ou réactive un club ; null s'il n'existe pas. */
   setActive(id: string, isActive: boolean): Promise<ClubDto | null>;
+  /** US15 : modifie les champs donnés du profil. */
+  updateProfile(id: string, patch: ClubProfilePatch): Promise<void>;
+}
+
+export type ClubProfilePatch = Partial<ClubProfileInput & { logoUrl: string | null; bannerUrl: string | null }>;
+
+/** US15 : stockage public des images. */
+export interface ImageRepository {
+  /** Enregistre l'image et renvoie son adresse publique. */
+  upload(path: string, data: Buffer, type: ImageType): Promise<string>;
+  /** Supprime une image envoyée par `upload` ; sans effet pour une autre adresse. */
+  remove(url: string): Promise<void>;
 }
 
 export interface MembershipRepository {
@@ -271,6 +285,7 @@ export interface Deps {
   reports: ReportRepository;
   directory: DirectoryRepository;
   stats: StatsRepository;
+  images: ImageRepository;
   /** E-mails promus administrateur a leur premiere connexion (amorcage). */
   adminEmails: ReadonlySet<string>;
 }

@@ -31,6 +31,7 @@ import { createApp } from '../src/app.js';
 import { compareMembers } from '../src/repositories/member.repository.js';
 import { compareRegistrations } from '../src/repositories/registration.repository.js';
 import type {
+  ClubProfilePatch,
   ClubRepository,
   Deps,
   DirectoryRepository,
@@ -203,6 +204,9 @@ export class FakeClubs implements ClubRepository {
   }
   async findByIds(ids: readonly string[]) {
     return this.clubs.filter((c) => ids.includes(c.id)).sort((a, b) => a.name.localeCompare(b.name));
+  }
+  async updateProfile(id: string, patch: ClubProfilePatch) {
+    Object.assign(this.clubs.find((c) => c.id === id)!, patch);
   }
   async setActive(id: string, isActive: boolean) {
     const club = this.clubs.find((c) => c.id === id);
@@ -723,7 +727,7 @@ export class FakeDirectory implements DirectoryRepository {
 
   private card(club: ClubDto): ClubDetailDto {
     const memberCount = this.store.rows.filter((r) => r.clubId === club.id && r.status === 'accepte').length;
-    return { ...club, logoUrl: null, bannerUrl: null, memberCount };
+    return { logoUrl: null, bannerUrl: null, ...club, memberCount };
   }
 
   private dto(r: StoredMembership): MyMembershipDto {
@@ -822,7 +826,19 @@ export function setup(profiles: Record<string, Partial<Identity>> = {}, adminEma
   const stats = new FakeStats(users, clubs, events, reports);
   /** US19 : blocages de connexion demandés au fournisseur d'identité. */
   const bans: { clerkId: string; banned: boolean }[] = [];
+  /** US15 : adresses des images actuellement stockées. */
+  const images = new Set<string>();
   const deps: Deps = {
+    images: {
+      async upload(path) {
+        const url = `https://images.test/${path}`;
+        images.add(url);
+        return url;
+      },
+      async remove(url) {
+        images.delete(url);
+      },
+    },
     identity: {
       async setBanned(clerkId, banned) {
         bans.push({ clerkId, banned });
@@ -867,5 +883,6 @@ export function setup(profiles: Record<string, Partial<Identity>> = {}, adminEma
     reports,
     stats,
     bans,
+    images,
   };
 }
