@@ -61,8 +61,8 @@ describe('EventDetailPage', () => {
     const button = (label: string) =>
       [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === label);
     /** Répond au chargement du détail. */
-    const loaded = async (event: Partial<AgendaEventDto> = {}, isRegistered = false) => {
-      http.expectOne(eventUrl).flush({ event: { ...atelier, ...event }, isRegistered });
+    const loaded = async (event: Partial<AgendaEventDto> = {}, isRegistered = false, waitlistPosition: number | null = null) => {
+      http.expectOne(eventUrl).flush({ event: { ...atelier, ...event }, isRegistered, waitlistPosition });
       await settle();
     };
     return { http, el, text, button, loaded, settle };
@@ -192,6 +192,138 @@ describe('EventDetailPage', () => {
       await loaded();
       expect(text()).toContain('réservée aux étudiants');
       expect(button('S’inscrire')).toBeUndefined();
+    });
+  });
+
+  describe('US27 - liste d’attente', () => {
+    const waitlistUrl = `${eventUrl}/waitlist`;
+    const full = { registeredCount: 30 };
+
+    it('événement complet : l’étudiant peut rejoindre la liste d’attente, pas s’inscrire', async () => {
+      const { text, button, loaded } = await setup(account('etudiant'));
+      await loaded(full);
+      expect(text()).toContain('Cet événement est complet.');
+      expect(button('Rejoindre la liste d’attente')).toBeDefined();
+      expect(button('S’inscrire')).toBeUndefined();
+    });
+
+    it('places restantes : pas de liste d’attente, l’inscription directe reste proposée', async () => {
+      const { button, loaded } = await setup(account('etudiant'));
+      await loaded();
+      expect(button('Rejoindre la liste d’attente')).toBeUndefined();
+      expect(button('S’inscrire')).toBeDefined();
+    });
+
+    it('rejoindre la liste : confirmation et rang affichés', async () => {
+      const { http, text, button, loaded, settle } = await setup(account('etudiant'));
+      await loaded(full);
+      button('Rejoindre la liste d’attente')!.click();
+      const req = http.expectOne(waitlistUrl);
+      expect(req.request.method).toBe('POST');
+      req.flush({ event: { ...atelier, ...full }, isRegistered: false, waitlistPosition: 2 });
+      await settle();
+
+      expect(text()).toContain('Vous êtes dans la liste d’attente : une place vous sera attribuée');
+      expect(text()).toContain('Vous êtes dans la liste d’attente (position 2)');
+      expect(button('Rejoindre la liste d’attente')).toBeUndefined();
+      expect(button('Quitter la liste d’attente')).toBeDefined();
+    });
+
+    it('un étudiant en attente quitte la liste et peut la rejoindre à nouveau', async () => {
+      const { http, text, button, loaded, settle } = await setup(account('etudiant'));
+      await loaded(full, false, 1);
+      button('Quitter la liste d’attente')!.click();
+      const req = http.expectOne(waitlistUrl);
+      expect(req.request.method).toBe('DELETE');
+      req.flush({ event: { ...atelier, ...full }, isRegistered: false, waitlistPosition: null });
+      await settle();
+
+      expect(text()).toContain('Vous avez quitté la liste d’attente.');
+      expect(button('Rejoindre la liste d’attente')).toBeDefined();
+    });
+
+    it('promu à une désinscription : le détail rechargé montre l’inscription', async () => {
+      const { text, button, loaded } = await setup(account('etudiant'));
+      await loaded(full, true, null);
+      expect(text()).toContain('Vous êtes inscrit à cet événement.');
+      expect(button('Quitter la liste d’attente')).toBeUndefined();
+    });
+
+    it('refus de l’API (des places se sont libérées) : message affiché et détail rechargé', async () => {
+      const { http, text, button, loaded, settle } = await setup(account('etudiant'));
+      await loaded(full);
+      button('Rejoindre la liste d’attente')!.click();
+      http.expectOne(waitlistUrl).flush(
+        { error: { code: 'EVENT_NOT_FULL', message: 'Il reste des places : inscrivez-vous directement' } },
+        { status: 409, statusText: 'Conflict' },
+      );
+      await settle();
+      await loaded({ registeredCount: 29 });
+      await settle(); // le rechargement terminé, le bouton n'est plus « Enregistrement… »
+
+      expect(text()).toContain('Il reste des places : inscrivez-vous directement');
+      expect(button('S’inscrire')).toBeDefined();
+    });
+
+    it('visiteur : invité à se connecter, pas de bouton de liste d’attente', async () => {
+      const { text, button, loaded } = await setup();
+      await loaded(full);
+      expect(text()).toContain('Connectez-vous avec un compte étudiant');
+      expect(button('Rejoindre la liste d’attente')).toBeUndefined();
+    });
+
+    it('un étudiant en attente ne peut plus quitter la liste une fois l’événement commencé', async () => {
+      vi.setSystemTime(new Date('2026-12-01T17:30:00Z'));
+      const { text, button, loaded } = await setup(account('etudiant'));
+      await loaded(full, false, 1);
+      expect(text()).toContain('position 1');
+      expect(button('Quitter la liste d’attente')).toBeUndefined();
+    });
+  });
+
+  describe('US26 - ajouter à l’agenda', () => {
+    it('télécharge un fichier .ics de l’événement', async () => {
+      const created: Blob[] = [];
+      vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
+        created.push(blob as Blob);
+        return 'blob:ics';
+      });
+      const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+      const downloads: string[] = [];
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+        downloads.push(this.download);
+      });
+
+      const { button, loaded } = await setup();
+      await loaded();
+      button('Ajouter à l’agenda')!.click();
+
+      expect(downloads).toEqual(['atelier-arduino.ics']);
+      expect(created).toHaveLength(1);
+      expect(created[0]!.type).toContain('text/calendar');
+      const ics = await created[0]!.text();
+      expect(ics).toContain('BEGIN:VEVENT');
+      expect(ics).toContain('SUMMARY:Atelier Arduino');
+      expect(ics).toContain('DTSTART:20261201T170000Z');
+      expect(ics).toContain('LOCATION:Salle B12');
+      expect(revoke).toHaveBeenCalledWith('blob:ics');
+      vi.restoreAllMocks();
+    });
+
+    it('proposé aux visiteurs comme aux étudiants, mais pas pour un événement annulé', async () => {
+      const visitor = await setup();
+      await visitor.loaded();
+      expect(visitor.button('Ajouter à l’agenda')).toBeDefined();
+
+      TestBed.resetTestingModule();
+      const student = await setup(account('etudiant'));
+      await student.loaded();
+      expect(student.button('Ajouter à l’agenda')).toBeDefined();
+
+      TestBed.resetTestingModule();
+      const cancelled = await setup(account('etudiant'));
+      await cancelled.loaded({ status: 'annule' });
+      expect(cancelled.button('Ajouter à l’agenda')).toBeUndefined();
     });
   });
 });

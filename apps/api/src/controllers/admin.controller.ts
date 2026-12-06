@@ -10,7 +10,7 @@ import { clubIdOf, uuidParam } from '../lib/params.js';
 import type { Services } from '../services/index.js';
 
 /** Espace administration : clubs (US17, US18), comptes (US19), chiffres clés (US23). */
-export function adminController({ users, clubs, accounts, stats }: Pick<Services, 'users' | 'clubs' | 'accounts' | 'stats'>) {
+export function adminController({ users, clubs, accounts, dashboard }: Pick<Services, 'users' | 'clubs' | 'accounts' | 'dashboard'>) {
   const searchStudents: RequestHandler = async (req, res) => {
     const { q } = studentSearchSchema.parse(req.query);
     res.json({ students: await users.searchStudents(q) });
@@ -39,7 +39,7 @@ export function adminController({ users, clubs, accounts, stats }: Pick<Services
   };
 
   const getStats: RequestHandler = async (_req, res) => {
-    res.json({ stats: await stats.get() });
+    res.json({ stats: await dashboard.get() });
   };
 
   return { searchStudents, createClub, setClubStatus, listUsers, updateUser, getStats };

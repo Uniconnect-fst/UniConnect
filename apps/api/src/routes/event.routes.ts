@@ -23,5 +23,9 @@ export function registrationRoutes(services: Services): Router {
   router.post('/events/:eventId/registration', canRegister, events.register);
   router.delete('/events/:eventId/registration', canRegister, events.unregister);
 
+  // US27 : liste d'attente d'un événement complet
+  router.post('/events/:eventId/waitlist', canRegister, events.joinWaitlist);
+  router.delete('/events/:eventId/waitlist', canRegister, events.leaveWaitlist);
+
   return router;
 }

@@ -1,6 +1,7 @@
 import type { Deps } from '../types/domain.js';
 import { AccountService } from './account.service.js';
 import { ClubService } from './club.service.js';
+import { DashboardService } from './dashboard.service.js';
 import { DirectoryService } from './directory.service.js';
 import { EventService } from './event.service.js';
 import { MemberService } from './member.service.js';
@@ -25,8 +26,9 @@ export interface Services {
   directory: DirectoryService;
   students: StudentService;
   accounts: AccountService;
-  stats: StatsService;
+  dashboard: DashboardService;
   notifications: NotificationService;
+  stats: StatsService;
 }
 
 export function createServices(deps: Deps): Services {
@@ -42,7 +44,8 @@ export function createServices(deps: Deps): Services {
     directory: new DirectoryService(deps),
     students: new StudentService(deps),
     accounts: new AccountService(deps),
-    stats: new StatsService(deps),
+    dashboard: new DashboardService(deps),
     notifications: new NotificationService(deps),
+    stats: new StatsService(deps),
   };
 }

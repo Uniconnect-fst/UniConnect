@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -6,11 +7,13 @@ import { can, type AgendaEventDto, type ApiErrorBody, type EventDetailDto } from
 import { firstValueFrom, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../../core/services/auth.service';
+import { downloadEventIcs } from './calendar-download';
 import { formatEventDate, placesLabel, remainingPlaces } from './event-format';
 
 /**
  * US05 : détail d'un événement (date, lieu, club organisateur, places restantes, date limite d'inscription).
  * US12 : inscription et désinscription de l'étudiant connecté.
+ * US26 : ajout à l'agenda personnel (.ics). US27 : liste d'attente quand l'événement est complet.
  */
 @Component({
   selector: 'app-event-detail-page',
@@ -68,6 +71,11 @@ import { formatEventDate, placesLabel, remainingPlaces } from './event-format';
             <dt>Inscription jusqu’au</dt>
             <dd>{{ formatDate(e.registrationDeadline) }}</dd>
           </dl>
+          @if (e.status !== 'annule') {
+            <div class="actions">
+              <button type="button" class="btn ghost small" (click)="addToCalendar()">Ajouter à l’agenda</button>
+            </div>
+          }
         </div>
 
         <section class="card stack" aria-labelledby="registration-title">
@@ -90,6 +98,16 @@ import { formatEventDate, placesLabel, remainingPlaces } from './event-format';
                 </button>
               </div>
             }
+          } @else if (waitlistPosition(); as position) {
+            <p><strong>Vous êtes dans la liste d’attente (position {{ position }}).</strong></p>
+            <p class="hint">Si une place se libère, vous serez inscrit automatiquement, dans l’ordre d’arrivée.</p>
+            @if (!started()) {
+              <div class="actions">
+                <button type="button" class="btn ghost" [disabled]="busy()" (click)="leaveWaitlist()">
+                  {{ busy() ? 'Enregistrement…' : 'Quitter la liste d’attente' }}
+                </button>
+              </div>
+            }
           } @else if (closedReason(); as reason) {
             <p class="hint">{{ reason }}</p>
           } @else if (!auth.isAuthenticated()) {
@@ -100,6 +118,17 @@ import { formatEventDate, placesLabel, remainingPlaces } from './event-format';
             </div>
           } @else if (!canRegister()) {
             <p class="hint">L’inscription aux événements est réservée aux étudiants.</p>
+          } @else if (isFull()) {
+            <p><strong>Cet événement est complet.</strong></p>
+            <p class="hint">
+              Rejoignez la liste d’attente : si quelqu’un se désiste, la première personne en attente est inscrite
+              automatiquement.
+            </p>
+            <div class="actions">
+              <button type="button" class="btn primary" [disabled]="busy()" (click)="joinWaitlist()">
+                {{ busy() ? 'Enregistrement…' : 'Rejoindre la liste d’attente' }}
+              </button>
+            </div>
           } @else {
             <div class="actions">
               <button type="button" class="btn primary" [disabled]="busy()" (click)="register()">
@@ -121,6 +150,7 @@ import { formatEventDate, placesLabel, remainingPlaces } from './event-format';
 })
 export class EventDetailPage {
   private readonly http = inject(HttpClient);
+  private readonly doc = inject(DOCUMENT);
   private readonly route = inject(ActivatedRoute);
   private readonly eventId = toSignal(this.route.paramMap.pipe(map((params) => params.get('eventId') ?? '')), {
     initialValue: '',
@@ -131,6 +161,8 @@ export class EventDetailPage {
   protected readonly event = signal<AgendaEventDto | null>(null);
   /** US12 : l'utilisateur connecté est-il inscrit ? */
   protected readonly isRegistered = signal(false);
+  /** US27 : rang dans la liste d'attente (1 = prochain promu), null si l'utilisateur n'y est pas. */
+  protected readonly waitlistPosition = signal<number | null>(null);
   protected readonly busy = signal(false);
   protected readonly notice = signal<{ kind: 'success' | 'error'; text: string } | null>(null);
   protected readonly canRegister = computed(() => can(this.auth.user(), 'event:register'));
@@ -144,8 +176,12 @@ export class EventDetailPage {
     if (!e) return null;
     if (e.status === 'annule') return 'Les inscriptions sont fermées : l’événement est annulé.';
     if (Date.now() > Date.parse(e.registrationDeadline)) return 'La date limite d’inscription est passée.';
-    if (remainingPlaces(e) === 0) return 'Cet événement est complet.';
     return null;
+  });
+  /** US27 : événement complet (les étudiants peuvent alors rejoindre la liste d'attente). */
+  protected readonly isFull = computed(() => {
+    const e = this.event();
+    return !!e && remainingPlaces(e) === 0;
   });
   protected readonly loading = signal(true);
   protected readonly notFound = signal(false);
@@ -176,26 +212,51 @@ export class EventDetailPage {
   private apply(detail: EventDetailDto): void {
     this.event.set(detail.event);
     this.isRegistered.set(detail.isRegistered);
+    this.waitlistPosition.set(detail.waitlistPosition ?? null);
+  }
+
+  /** US26 : télécharge l'événement en fichier .ics pour l'agenda personnel. */
+  protected addToCalendar(): void {
+    const e = this.event();
+    if (e) downloadEventIcs(e, this.doc);
   }
 
   /** US12 : s'inscrire. */
   protected register(): Promise<void> {
-    return this.changeRegistration('POST', 'Inscription enregistrée : votre place est réservée.');
+    return this.changeRegistration('POST', 'registration', 'Inscription enregistrée : votre place est réservée.');
   }
 
   /** US12 : se désinscrire. */
   protected unregister(): Promise<void> {
-    return this.changeRegistration('DELETE', 'Vous êtes désinscrit de cet événement.');
+    return this.changeRegistration('DELETE', 'registration', 'Vous êtes désinscrit de cet événement.');
   }
 
-  private async changeRegistration(method: 'POST' | 'DELETE', success: string): Promise<void> {
+  /** US27 : rejoindre la liste d'attente d'un événement complet. */
+  protected joinWaitlist(): Promise<void> {
+    return this.changeRegistration(
+      'POST',
+      'waitlist',
+      'Vous êtes dans la liste d’attente : une place vous sera attribuée si quelqu’un se désiste.',
+    );
+  }
+
+  /** US27 : quitter la liste d'attente. */
+  protected leaveWaitlist(): Promise<void> {
+    return this.changeRegistration('DELETE', 'waitlist', 'Vous avez quitté la liste d’attente.');
+  }
+
+  private async changeRegistration(
+    method: 'POST' | 'DELETE',
+    resource: 'registration' | 'waitlist',
+    success: string,
+  ): Promise<void> {
     const id = this.eventId();
     if (this.busy() || !id) return;
     this.busy.set(true);
     this.notice.set(null);
     try {
       const res = await firstValueFrom(
-        this.http.request<EventDetailDto>(method, `${this.eventUrl(id)}/registration`),
+        this.http.request<EventDetailDto>(method, `${this.eventUrl(id)}/${resource}`),
       );
       this.apply(res);
       this.notice.set({ kind: 'success', text: success });

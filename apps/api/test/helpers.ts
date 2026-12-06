@@ -45,6 +45,7 @@ import type {
   StatsRepository,
   UpcomingEventsQuery,
   UserRepository,
+  WaitlistResult,
 } from '../src/types/domain.js';
 
 /** Ligne de la table memberships : demandes (US08), membres (US09) et responsables. */
@@ -487,15 +488,60 @@ export class FakeEvents implements EventRepository {
     registered.add(userId);
     this.registrations.set(eventId, registered);
     event.registeredCount += 1;
+    this.waitlists.set(eventId, (this.waitlists.get(eventId) ?? []).filter((id) => id !== userId));
     return 'ok';
   }
   async unregister(eventId: string, userId: string) {
     if (!this.registrations.get(eventId)?.delete(userId)) return false;
     this.events.find((e) => e.id === eventId)!.registeredCount -= 1;
+    this.fillFromWaitlist(eventId);
     return true;
   }
   async isRegistered(eventId: string, userId: string) {
     return this.registrations.get(eventId)?.has(userId) ?? false;
+  }
+
+  /** US27 : liste d'attente par événement, dans l'ordre d'arrivée (table event_waitlist). */
+  waitlists = new Map<string, string[]>();
+
+  /** Même logique que la fonction SQL `fill_event_from_waitlist`. */
+  private fillFromWaitlist(eventId: string) {
+    const event = this.events.find((e) => e.id === eventId);
+    if (!event || event.status === 'annule') return;
+    const queue = this.waitlists.get(eventId) ?? [];
+    const registered = this.registrations.get(eventId) ?? new Set<string>();
+    while (event.registeredCount < event.capacity && queue.length > 0) {
+      registered.add(queue.shift()!);
+      event.registeredCount += 1;
+    }
+    this.registrations.set(eventId, registered);
+  }
+
+  /** Mêmes vérifications, dans le même ordre, que la fonction SQL `join_event_waitlist`. */
+  async joinWaitlist(eventId: string, userId: string): Promise<WaitlistResult> {
+    const event = this.events.find((e) => e.id === eventId);
+    if (!event) return 'not_found';
+    if (event.status === 'annule') return 'cancelled';
+    if (Date.now() > Date.parse(event.registrationDeadline)) return 'closed';
+    if (this.registrations.get(eventId)?.has(userId)) return 'registered';
+    if (event.registeredCount < event.capacity) return 'not_full';
+    const queue = this.waitlists.get(eventId) ?? [];
+    if (queue.includes(userId)) return 'duplicate';
+    this.waitlists.set(eventId, [...queue, userId]);
+    return 'ok';
+  }
+  async leaveWaitlist(eventId: string, userId: string) {
+    const queue = this.waitlists.get(eventId) ?? [];
+    if (!queue.includes(userId)) return false;
+    this.waitlists.set(eventId, queue.filter((id) => id !== userId));
+    return true;
+  }
+  async waitlistPosition(eventId: string, userId: string) {
+    const index = (this.waitlists.get(eventId) ?? []).indexOf(userId);
+    return index === -1 ? null : index + 1;
+  }
+  async promoteWaitlist(eventId: string) {
+    this.fillFromWaitlist(eventId);
   }
 }
 

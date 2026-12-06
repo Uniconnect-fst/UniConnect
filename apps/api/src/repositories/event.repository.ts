@@ -1,6 +1,6 @@
 import type { AgendaEventDto, EventDto, EventInput, EventStatus, Visibility } from '@uniconnect/shared';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { EventRepository, RegistrationResult, UpcomingEventsQuery } from '../types/domain.js';
+import type { EventRepository, RegistrationResult, UpcomingEventsQuery, WaitlistResult } from '../types/domain.js';
 import { UNIQUE_VIOLATION } from './rows.js';
 
 /** Le nombre d'inscrits est compté par la base (`event_registrations(count)`). */
@@ -56,6 +56,15 @@ const REGISTRATION_REFUSALS: Record<string, RegistrationResult> = {
   EVENT_CANCELLED: 'cancelled',
   REGISTRATION_CLOSED: 'closed',
   EVENT_FULL: 'full',
+};
+
+/** US27 : exceptions levées par la fonction SQL `join_event_waitlist`. */
+const WAITLIST_REFUSALS: Record<string, WaitlistResult> = {
+  EVENT_NOT_FOUND: 'not_found',
+  EVENT_CANCELLED: 'cancelled',
+  REGISTRATION_CLOSED: 'closed',
+  EVENT_NOT_FULL: 'not_full',
+  ALREADY_REGISTERED: 'registered',
 };
 
 interface AgendaRow extends EventRow {
@@ -193,14 +202,53 @@ export class SupabaseEventRepository implements EventRepository {
   }
 
   async unregister(eventId: string, userId: string): Promise<boolean> {
+    // Fonction SQL `unregister_from_event` : retire l'inscription et promeut le premier en attente (US27).
+    const { data, error } = await this.db.rpc('unregister_from_event', { p_event_id: eventId, p_user_id: userId });
+    if (error) throw error;
+    return data === true;
+  }
+
+  async joinWaitlist(eventId: string, userId: string): Promise<WaitlistResult> {
+    const { error } = await this.db.rpc('join_event_waitlist', { p_event_id: eventId, p_user_id: userId });
+    if (!error) return 'ok';
+    if (error.code === UNIQUE_VIOLATION) return 'duplicate';
+    const refusal = Object.entries(WAITLIST_REFUSALS).find(([code]) => error.message?.includes(code));
+    if (!refusal) throw error;
+    return refusal[1];
+  }
+
+  async leaveWaitlist(eventId: string, userId: string): Promise<boolean> {
     const { data, error } = await this.db
-      .from('event_registrations')
+      .from('event_waitlist')
       .delete()
       .eq('event_id', eventId)
       .eq('user_id', userId)
       .select('id');
     if (error) throw error;
     return (data ?? []).length > 0;
+  }
+
+  async waitlistPosition(eventId: string, userId: string): Promise<number | null> {
+    const { data: mine, error } = await this.db
+      .from('event_waitlist')
+      .select('created_at')
+      .eq('event_id', eventId)
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (error) throw error;
+    if (!mine) return null;
+    const { count, error: countError } = await this.db
+      .from('event_waitlist')
+      .select('id', { count: 'exact', head: true })
+      .eq('event_id', eventId)
+      .lt('created_at', (mine as { created_at: string }).created_at);
+    if (countError) throw countError;
+    return (count ?? 0) + 1;
+  }
+
+  async promoteWaitlist(eventId: string): Promise<void> {
+    const { error } = await this.db.rpc('promote_event_waitlist', { p_event_id: eventId });
+    if (error) throw error;
   }
 
   async isRegistered(eventId: string, userId: string): Promise<boolean> {

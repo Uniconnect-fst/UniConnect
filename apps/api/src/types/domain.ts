@@ -160,13 +160,34 @@ export interface EventRepository {
    * pour ne jamais dépasser la capacité, même avec des inscriptions simultanées).
    */
   register(eventId: string, userId: string): Promise<RegistrationResult>;
-  /** US12 : désinscription ; false si l'utilisateur n'était pas inscrit. */
+  /**
+   * US12 : désinscription ; false si l'utilisateur n'était pas inscrit.
+   * US27 : le premier de la liste d'attente prend la place libérée, dans la même transaction.
+   */
   unregister(eventId: string, userId: string): Promise<boolean>;
   isRegistered(eventId: string, userId: string): Promise<boolean>;
+  /** US27 : entrée dans la liste d'attente, seulement si l'événement est complet. */
+  joinWaitlist(eventId: string, userId: string): Promise<WaitlistResult>;
+  /** US27 : sortie de la liste d'attente ; false si l'utilisateur n'y était pas. */
+  leaveWaitlist(eventId: string, userId: string): Promise<boolean>;
+  /** US27 : rang dans la liste d'attente (1 = prochain promu), ou null. */
+  waitlistPosition(eventId: string, userId: string): Promise<number | null>;
+  /** US27 : remplit les places libres avec les premiers de la liste (après une hausse de capacité). */
+  promoteWaitlist(eventId: string): Promise<void>;
 }
 
 /** US12 : issue d'une tentative d'inscription. */
 export type RegistrationResult = 'ok' | 'not_found' | 'cancelled' | 'closed' | 'full' | 'duplicate';
+
+/** US27 : issue d'une tentative d'entrée dans la liste d'attente. */
+export type WaitlistResult =
+  | 'ok'
+  | 'not_found'
+  | 'cancelled'
+  | 'closed'
+  | 'not_full'
+  | 'registered'
+  | 'duplicate';
 
 export interface UpcomingEventsQuery {
   /** Instant ISO : seuls les événements qui commencent après sont renvoyés. */

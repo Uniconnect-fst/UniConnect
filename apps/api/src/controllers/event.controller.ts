@@ -51,5 +51,15 @@ export function eventController({ events }: Pick<Services, 'events'>) {
     res.json(await events.unregister(eventIdOf(req), req.user!));
   };
 
-  return { list, create, update, cancel, listUpcoming, getOne, register, unregister };
+  /** US27 : entrée de l'étudiant connecté dans la liste d'attente. */
+  const joinWaitlist: RequestHandler = async (req, res) => {
+    res.status(201).json(await events.joinWaitlist(eventIdOf(req), req.user!));
+  };
+
+  /** US27 : sortie de la liste d'attente. */
+  const leaveWaitlist: RequestHandler = async (req, res) => {
+    res.json(await events.leaveWaitlist(eventIdOf(req), req.user!));
+  };
+
+  return { list, create, update, cancel, listUpcoming, getOne, register, unregister, joinWaitlist, leaveWaitlist };
 }

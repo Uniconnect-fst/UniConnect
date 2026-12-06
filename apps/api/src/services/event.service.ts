@@ -9,7 +9,7 @@ import {
   type EventInput,
 } from '@uniconnect/shared';
 import { HttpError } from '../lib/http-error.js';
-import type { Deps, RegistrationResult } from '../types/domain.js';
+import type { Deps, RegistrationResult, WaitlistResult } from '../types/domain.js';
 
 /** US22 : un contenu masqué n'est plus visible que des administrateurs. */
 const isAdmin = (viewer: CurrentUser | null) => viewer?.role === 'administrateur' && viewer.status === 'actif';
@@ -24,7 +24,16 @@ const REGISTRATION_ERRORS: Record<Exclude<RegistrationResult, 'ok' | 'not_found'
   duplicate: ['ALREADY_REGISTERED', 'Vous êtes déjà inscrit à cet événement'],
 };
 
-/** US05 : agenda public ; US11 : gestion des événements d'un club ; US12 : inscriptions. */
+/** US27 : refus d'entrée dans la liste d'attente -> [code, message] de la réponse 409. */
+const WAITLIST_ERRORS: Record<Exclude<WaitlistResult, 'ok' | 'not_found'>, [string, string]> = {
+  cancelled: ['EVENT_CANCELLED', 'Cet événement est annulé'],
+  closed: ['REGISTRATION_CLOSED', 'La date limite d’inscription est passée'],
+  not_full: ['EVENT_NOT_FULL', 'Il reste des places : inscrivez-vous directement'],
+  registered: ['ALREADY_REGISTERED', 'Vous êtes déjà inscrit à cet événement'],
+  duplicate: ['ALREADY_ON_WAITLIST', 'Vous êtes déjà dans la liste d’attente'],
+};
+
+/** US05 : agenda public ; US11 : gestion des événements d'un club ; US12 : inscriptions ; US27 : liste d'attente. */
 export class EventService {
   constructor(private readonly deps: Pick<Deps, 'events' | 'members'>) {}
 
@@ -62,11 +71,15 @@ export class EventService {
     return event;
   }
 
-  /** US05 + US12 : détail d'un événement, et si `viewer` y est inscrit. */
+  /** US05 + US12 + US27 : détail d'un événement, et si `viewer` y est inscrit ou en liste d'attente. */
   async getDetail(eventId: string, viewer: CurrentUser | null): Promise<EventDetailDto> {
     const event = await this.getVisible(eventId, viewer);
-    const isRegistered = !!viewer && (await this.deps.events.isRegistered(eventId, viewer.id));
-    return { event, isRegistered };
+    if (!viewer) return { event, isRegistered: false, waitlistPosition: null };
+    const [isRegistered, waitlistPosition] = await Promise.all([
+      this.deps.events.isRegistered(eventId, viewer.id),
+      this.deps.events.waitlistPosition(eventId, viewer.id),
+    ]);
+    return { event, isRegistered, waitlistPosition };
   }
 
   /**
@@ -81,7 +94,7 @@ export class EventService {
       const [code, message] = REGISTRATION_ERRORS[result];
       throw new HttpError(409, message, code);
     }
-    return { event: await this.getVisible(eventId, student), isRegistered: true };
+    return { event: await this.getVisible(eventId, student), isRegistered: true, waitlistPosition: null };
   }
 
   /** US12 : désinscription, possible jusqu'au début de l'événement. */
@@ -93,7 +106,32 @@ export class EventService {
     if (!(await this.deps.events.unregister(eventId, student.id))) {
       throw new HttpError(409, 'Vous n’êtes pas inscrit à cet événement', 'NOT_REGISTERED');
     }
-    return { event: await this.getVisible(eventId, student), isRegistered: false };
+    // US27 : le premier en attente a pris la place libérée ; le détail renvoyé en tient compte.
+    return this.getDetail(eventId, student);
+  }
+
+  /**
+   * US27 : liste d'attente d'un événement complet. Refusée si l'événement a encore des places
+   * (on s'inscrit directement), est annulé, fermé aux inscriptions, ou si l'étudiant est déjà inscrit ou en attente.
+   */
+  async joinWaitlist(eventId: string, student: CurrentUser): Promise<EventDetailDto> {
+    await this.getVisible(eventId, student);
+    const result = await this.deps.events.joinWaitlist(eventId, student.id);
+    if (result === 'not_found') throw notFound();
+    if (result !== 'ok') {
+      const [code, message] = WAITLIST_ERRORS[result];
+      throw new HttpError(409, message, code);
+    }
+    return this.getDetail(eventId, student);
+  }
+
+  /** US27 : quitter la liste d'attente. */
+  async leaveWaitlist(eventId: string, student: CurrentUser): Promise<EventDetailDto> {
+    await this.getVisible(eventId, student);
+    if (!(await this.deps.events.leaveWaitlist(eventId, student.id))) {
+      throw new HttpError(409, 'Vous n’êtes pas dans la liste d’attente de cet événement', 'NOT_ON_WAITLIST');
+    }
+    return this.getDetail(eventId, student);
   }
 
   /** Tous les événements du club, annulés compris (espace « Gérer mon club »), du plus proche au plus lointain. */
@@ -118,8 +156,14 @@ export class EventService {
         'CAPACITY_BELOW_REGISTRATIONS',
       );
     }
+    const previousCapacity = current.capacity;
     const updated = await this.deps.events.update(clubId, eventId, input);
     if (updated === 'not_found') throw notFound();
+    if (input.capacity > previousCapacity) {
+      // US27 : les places ajoutées vont d'abord aux étudiants en attente.
+      await this.deps.events.promoteWaitlist(eventId);
+      return (await this.deps.events.find(clubId, eventId, { includeHidden: isAdmin(actor) })) ?? updated;
+    }
     return updated;
   }
 
