@@ -24,6 +24,7 @@ import {
 } from '@uniconnect/shared';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { CAMPUS_PLACES } from '../../pages/campus/campus-places';
 import { EventRegistrationsComponent } from '../event-registrations/event-registrations.component';
 
 const dateFormat = new Intl.DateTimeFormat('fr-FR', {
@@ -106,6 +107,19 @@ const byStart = (a: EventDto, b: EventDto) => Date.parse(a.startsAt) - Date.pars
             [ngModel]="description()"
             (ngModelChange)="description.set($event)"
           ></textarea>
+        </div>
+        <div class="field">
+          <label for="event-place">Lieu sur le campus <span class="muted">(facultatif)</span></label>
+          <select id="event-place" name="place" [ngModel]="placeName()" (ngModelChange)="pickPlace($event)">
+            <option value="">Choisir un lieu du plan…</option>
+            @for (p of places; track p.id) {
+              <option [value]="p.name">{{ p.name }}</option>
+            }
+          </select>
+          <p class="hint">
+            L’événement apparaîtra sur la
+            <a href="/carte" target="_blank" rel="noopener noreferrer">carte du campus</a>. Vous pouvez aussi saisir un autre lieu ci-dessous.
+          </p>
         </div>
         <div class="field">
           <label for="event-location">Lieu</label>
@@ -281,6 +295,15 @@ export class ClubEventsComponent {
   protected readonly title = signal('');
   protected readonly description = signal('');
   protected readonly location = signal('');
+  protected readonly places = CAMPUS_PLACES;
+  /** Lieu du plan correspondant au champ « Lieu » (vide si la saisie est libre). */
+  protected readonly placeName = computed(() => (this.places.some((p) => p.name === this.location()) ? this.location() : ''));
+
+  /** Choisir un lieu du plan remplit le champ « Lieu » ; revenir à « Choisir… » efface seulement un lieu du plan. */
+  protected pickPlace(name: string): void {
+    if (name) this.location.set(name);
+    else if (this.placeName()) this.location.set('');
+  }
   /** Valeurs des champs `datetime-local`, à l'heure du campus. */
   protected readonly startsAt = signal('');
   protected readonly endsAt = signal('');

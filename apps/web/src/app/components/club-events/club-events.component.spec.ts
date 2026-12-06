@@ -95,6 +95,68 @@ describe('ClubEventsComponent (US11)', () => {
     expect(text()).toContain('1 planifié');
   });
 
+  describe('lieu sur le campus (facultatif)', () => {
+    const select = (el: HTMLElement) => el.querySelector<HTMLSelectElement>('#event-place')!;
+    const choose = async (el: HTMLElement, name: string, settle: () => Promise<void>) => {
+      select(el).value = name;
+      select(el).dispatchEvent(new Event('change'));
+      await settle();
+    };
+
+    it('propose les lieux du plan, avec un choix vide par défaut', async () => {
+      const { el } = await setup();
+      const options = [...select(el).options].map((o) => o.textContent?.trim());
+      expect(options[0]).toBe('Choisir un lieu du plan…');
+      expect(options).toContain('Place rouge');
+      expect(options).toContain('Nouveau département');
+      expect(select(el).value).toBe('');
+      expect(el.querySelector<HTMLAnchorElement>('a[href="/carte"]')?.getAttribute('target')).toBe('_blank');
+    });
+
+    it('choisir un lieu remplit le champ « Lieu » et l’événement est créé avec ce lieu', async () => {
+      const { http, el, fill, submit, settle } = await setup();
+      await fill({ '#event-location': '' });
+      await choose(el, 'Place rouge', settle);
+      expect(el.querySelector<HTMLInputElement>('#event-location')!.value).toBe('Place rouge');
+
+      await submit();
+      const req = http.expectOne(eventsUrl);
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body.location).toBe('Place rouge');
+      req.flush({ event: { ...atelier, id: 'new', title: 'Hackathon', location: 'Place rouge' } });
+      await settle();
+    });
+
+    it('le choix est facultatif : on peut saisir un autre lieu sans rien choisir', async () => {
+      const { http, el, fill, submit, settle } = await setup();
+      await fill({ '#event-location': 'Salle B204' });
+      expect(select(el).value).toBe('');
+      await submit();
+      const req = http.expectOne(eventsUrl);
+      expect(req.request.body.location).toBe('Salle B204');
+      req.flush({ event: { ...atelier, id: 'new2', location: 'Salle B204' } });
+      await settle();
+    });
+
+    it('revenir au choix vide efface un lieu du plan, mais pas une saisie libre', async () => {
+      const { el, type, settle } = await setup();
+      await choose(el, 'Amphi math 1', settle);
+      await choose(el, '', settle);
+      expect(el.querySelector<HTMLInputElement>('#event-location')!.value).toBe('');
+
+      await type('#event-location', 'Salle B204');
+      await choose(el, '', settle);
+      expect(el.querySelector<HTMLInputElement>('#event-location')!.value).toBe('Salle B204');
+    });
+
+    it('en modification, le lieu du plan de l’événement est présélectionné', async () => {
+      const { el, button, settle } = await setup([{ ...atelier, location: 'Espace des clubs' }]);
+      button('Modifier')!.click();
+      await settle();
+      expect(select(el).value).toBe('Espace des clubs');
+    });
+  });
+
   it('indique quand le club n’a aucun événement', async () => {
     const { text } = await setup([]);
     expect(text()).toContain('Aucun événement pour le moment.');

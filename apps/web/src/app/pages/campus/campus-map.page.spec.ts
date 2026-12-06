@@ -103,6 +103,18 @@ describe('CampusMapPage', () => {
     expect(text().slice(text().indexOf('Événements prévus ici'))).toContain('Cours ouvert');
   });
 
+  it('un événement créé avec un lieu du plan apparaît sur ce lieu, avec son nom exact', async () => {
+    const { text, pin, settle } = await setup([
+      event({ id: 'e9', title: 'Révisions', location: 'Salles d’enseignement « ME »' }),
+      event({ id: 'e8', title: 'Examen blanc', location: 'Salles d’enseignement « S »' }),
+    ]);
+    pin('Salles d’enseignement « ME »').click();
+    await settle();
+    const here = text().slice(text().indexOf('Événements prévus ici'));
+    expect(here).toContain('Révisions');
+    expect(here.slice(0, here.indexOf('Où se passent'))).not.toContain('Examen blanc');
+  });
+
   it('affiche la situation dans la ville, l’itinéraire et OpenStreetMap, dans un nouvel onglet', async () => {
     const { el } = await setup([]);
     const frame = el.querySelector<HTMLIFrameElement>('iframe')!;

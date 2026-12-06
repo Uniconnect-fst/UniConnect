@@ -24,7 +24,7 @@ export const CAMPUS_PLACES: readonly CampusPlace[] = [
   { id: 'salles-me', name: 'Salles d’enseignement « ME »', kind: 'Salles de cours', x: 690, y: 500, aliases: ['salle me', 'salles me'] },
   { id: 'amphi-math-1', name: 'Amphi math 1', kind: 'Amphithéâtre', x: 828, y: 513, aliases: ['amphi math 1', 'amphi math1'] },
   { id: 'amphi-math-2', name: 'Amphi math 2', kind: 'Amphithéâtre', x: 828, y: 683, aliases: ['amphi math 2', 'amphi math2'] },
-  { id: 'salles-s', name: 'Salles d’enseignement « S »', kind: 'Salles de cours', x: 698, y: 710, aliases: ['salle s ', 'salles s '] },
+  { id: 'salles-s', name: 'Salles d’enseignement « S »', kind: 'Salles de cours', x: 698, y: 710, aliases: [] },
   { id: 'place-rouge', name: 'Place rouge', kind: 'Espace extérieur', x: 560, y: 535, aliases: ['place rouge'] },
   { id: 'amphi-abc', name: 'Amphis A, B et C', kind: 'Amphithéâtre', x: 210, y: 695, aliases: ['amphi a', 'amphi b', 'amphi c'] },
   { id: 'administration', name: 'Administration centrale', kind: 'Administration', x: 404, y: 698, aliases: ['administration'] },

@@ -144,8 +144,8 @@ export class CampusMapPage {
     const place = this.selected();
     if (!place) return [];
     return this.events().filter((e) => {
-      const where = ` ${normalizeSearch(e.location)} `;
-      return place.aliases.some((a) => where.includes(` ${normalizeSearch(a)}`.trimEnd()));
+      const where = normalizeSearch(e.location);
+      return [place.name, ...place.aliases].some((a) => where.includes(normalizeSearch(a)));
     });
   });
 

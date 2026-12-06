@@ -94,7 +94,7 @@ const CLUBS = [
       { days: -2, title: 'Point budget et organisation du semestre', content: 'Réunion interne : budget du semestre, répartition des rôles et calendrier des événements.', visibility: 'membres' },
     ],
     events: [
-      { days: 3, hour: 16, title: 'Atelier : Introduction à Flutter', location: 'Salle B204', capacity: 40, reg: 28, description: 'Une séance pratique pour construire une première application mobile avec Flutter. Aucun prérequis en mobile.' },
+      { days: 3, hour: 16, title: 'Atelier : Introduction à Flutter', location: 'Centre micro', capacity: 40, reg: 28, description: 'Une séance pratique pour construire une première application mobile avec Flutter. Aucun prérequis en mobile.' },
       { days: 10, hour: 17, title: 'Soirée de lancement des projets du semestre', location: 'Amphi A', capacity: 120, reg: 46, description: 'Présentation des projets proposés par les membres et constitution des équipes.' },
       { days: 5, hour: 15, title: 'Réunion du bureau', location: 'Salle des clubs', capacity: 20, reg: 6, visibility: 'membres', description: 'Réunion réservée aux membres du club.' },
       { days: 6, hour: 18, title: 'Conférence : le cloud pour les étudiants', location: 'Amphi B', capacity: 80, reg: 0, cancelled: true, description: 'Conférence reportée : l’intervenant n’est plus disponible.' },
@@ -120,7 +120,7 @@ const CLUBS = [
       { days: -1, title: 'Planning des répétitions', content: 'Répétitions les lundis et jeudis de 17 h à 19 h. Le planning détaillé est affiché devant la salle des clubs.', visibility: 'membres' },
     ],
     events: [
-      { days: 2, hour: 17, title: 'Soirée improvisation', location: 'Salle polyvalente', capacity: 60, reg: 22, description: 'Une soirée d’improvisation ouverte à tous : venez regarder ou monter sur scène.' },
+      { days: 2, hour: 17, title: 'Soirée improvisation', location: 'Place rouge', capacity: 60, reg: 22, description: 'Une soirée d’improvisation ouverte à tous : venez regarder ou monter sur scène.' },
       { days: 1, hour: 15, title: 'Répétition ouverte', location: 'Salle polyvalente', capacity: 25, reg: 10, deadlineDays: -1, description: 'Assistez à une répétition. Les inscriptions sont closes.' },
     ],
   },
@@ -140,7 +140,7 @@ const CLUBS = [
       { days: -3, title: 'Tournoi amical le week-end prochain', content: 'Tournoi en cadence rapide, ouvert à tous. Les inscriptions se font ici, en ligne, jusqu’à la veille.' },
       { days: -8, title: 'Matériel disponible', content: 'Des échiquiers et des pendules sont disponibles à la salle des clubs, sur simple demande.' },
     ],
-    events: [{ days: 5, hour: 14, title: 'Tournoi amical', location: 'Salle des clubs', capacity: 24, reg: 14, description: 'Tournoi en sept rondes, cadence rapide. Café offert.' }],
+    events: [{ days: 5, hour: 14, title: 'Tournoi amical', location: 'Espace des clubs', capacity: 24, reg: 14, description: 'Tournoi en sept rondes, cadence rapide. Café offert.' }],
   },
   {
     slug: 'club-entrepreneuriat', name: 'Club Entrepreneuriat', category: 'culture', official: true, resp: 'mehdi', members: 15,
