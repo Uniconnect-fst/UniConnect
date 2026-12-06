@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CLUB_CATEGORIES, USER_ROLES, USER_STATUSES, REPORT_REASONS, REPORT_TARGET_TYPES, VISIBILITIES } from './enums.js';
+import { CLUB_CATEGORIES, USER_ROLES, USER_STATUSES, REPORT_REASONS, REPORT_TARGET_TYPES, STUDY_LEVELS, VISIBILITIES } from './enums.js';
 
 export const createClubSchema = z.object({
   name: z.string().trim().min(2, 'Nom trop court').max(80, 'Nom trop long'),
@@ -158,6 +158,25 @@ export const updateUserSchema = z
   })
   .refine((v) => v.role !== undefined || v.status !== undefined, { message: 'Rien à modifier' });
 export type UpdateUserInput = z.infer<typeof updateUserSchema>;
+
+/** Champ vide = « non renseigné ». */
+const emptyToNull = (value: unknown) => (typeof value === 'string' && value.trim() === '' ? null : value);
+
+/** US24 : profil de l'étudiant ; tous les champs sont envoyés, null (ou vide) pour un champ non renseigné. */
+export const profileInputSchema = z.object({
+  filiere: z.preprocess(
+    emptyToNull,
+    z.string().trim().min(2, 'Filière trop courte').max(80, 'Filière trop longue (80 caractères maximum)').nullable(),
+  ),
+  niveau: z.preprocess(emptyToNull, z.enum(STUDY_LEVELS, { message: 'Niveau invalide' }).nullable()),
+  bio: z.preprocess(emptyToNull, z.string().trim().max(500, 'Bio trop longue (500 caractères maximum)').nullable()),
+  /** Photo hébergée par Clerk : aucune autre adresse n'est acceptée. */
+  avatarUrl: z.preprocess(
+    emptyToNull,
+    z.string().max(1000).regex(/^https:\/\/img\.clerk\.com\/\S+$/, 'Photo invalide').nullable(),
+  ),
+});
+export type ProfileInput = z.infer<typeof profileInputSchema>;
 
 /** US18 : désactivation ou réactivation d'un club. */
 export const clubStatusSchema = z.object({ isActive: z.boolean() });

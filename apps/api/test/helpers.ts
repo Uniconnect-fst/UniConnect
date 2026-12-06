@@ -15,6 +15,8 @@ import type {
   MyMembershipDto,
   PostDto,
   PostInput,
+  ProfileDto,
+  ProfileInput,
   ReportDto,
   ReportInput,
   ReportQueueItemDto,
@@ -81,7 +83,7 @@ export class MembershipStore {
   }
 }
 
-type StoredUser = CurrentUser & { clerkId: string; filiere: string | null; niveau: string | null; createdAt: string };
+type StoredUser = CurrentUser & { clerkId: string; filiere: string | null; niveau: string | null; bio: string | null; createdAt: string };
 
 export class FakeUsers implements UserRepository {
   users: StoredUser[] = [];
@@ -105,6 +107,8 @@ export class FakeUsers implements UserRepository {
       status: 'actif' as const,
       filiere: null,
       niveau: null,
+      bio: null,
+      avatarUrl: null,
       createdAt: new Date().toISOString(),
       // Comme en base : calculé à partir des adhésions « responsable » acceptées.
       get managedClubIds() {
@@ -154,9 +158,18 @@ export class FakeUsers implements UserRepository {
     return this.users.find((u) => u.id === id)?.clerkId ?? null;
   }
 
+  async findProfile(id: string): Promise<ProfileDto | null> {
+    const u = this.users.find((x) => x.id === id);
+    return u ? { filiere: u.filiere, niveau: u.niveau, bio: u.bio, avatarUrl: u.avatarUrl ?? null } : null;
+  }
+  async updateProfile(id: string, profile: ProfileInput) {
+    Object.assign(this.users.find((u) => u.id === id)!, profile);
+  }
+
   student(userId: string) {
     const u = this.users.find((x) => x.id === userId)!;
-    return { id: u.id, email: u.email, firstName: u.firstName, lastName: u.lastName, filiere: u.filiere, niveau: u.niveau };
+    const { id, email, firstName, lastName, filiere, niveau, bio, avatarUrl } = u;
+    return { id, email, firstName, lastName, filiere, niveau, bio, avatarUrl };
   }
 }
 

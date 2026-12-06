@@ -64,10 +64,16 @@ type Decision = 'accepte' | 'refuse';
               @for (r of requests(); track r.id) {
                 <li class="request">
                   <div class="request-who">
+                    @if (r.student.avatarUrl; as photo) {
+                      <span class="avatar"><img [src]="photo" alt="" /></span>
+                    }
                     <strong>{{ r.student.firstName }} {{ r.student.lastName }}</strong>
                     <small>{{ r.student.email }}</small>
                     @if (studyDetails(r.student); as details) {
                       <small>{{ details }}</small>
+                    }
+                    @if (r.student.bio; as bio) {
+                      <p class="bio">{{ bio }}</p>
                     }
                     <small class="muted">Demande envoyée le {{ formatDate(r.createdAt) }}</small>
                   </div>

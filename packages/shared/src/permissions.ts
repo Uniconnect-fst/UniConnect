@@ -18,7 +18,8 @@ export type Action =
   | 'user:manage'
   | 'stats:view'
   | 'club:toggle'
-  | 'notifications:read';
+  | 'notifications:read'
+  | 'profile:edit';
 
 export interface Actor {
   role: UserRole;
@@ -55,6 +56,9 @@ export function can(actor: Actor | null | undefined, action: Action, resource: R
       return actor.role === 'etudiant';
     case 'membership:request':
       // US07 : demander à rejoindre un club, annuler sa demande ou quitter le club : réservé aux étudiants.
+      return actor.role === 'etudiant';
+    case 'profile:edit':
+      // US24 : chaque étudiant modifie son propre profil.
       return actor.role === 'etudiant';
     case 'report:create':
       // US21 : tout utilisateur connecté (et actif) peut signaler un contenu.

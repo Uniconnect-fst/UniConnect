@@ -24,6 +24,7 @@ import { AuthService } from '../../core/services/auth.service';
         <p class="eyebrow">Mon espace</p>
         <h1>{{ auth.user()?.firstName || 'Mon espace' }}, voici votre activité</h1>
         <p class="muted">Vos clubs, vos demandes d’adhésion et vos prochains événements.</p>
+        <div class="actions"><a routerLink="/mon-profil" class="btn ghost small">Modifier mon profil</a></div>
       </header>
 
       @if (loading()) {

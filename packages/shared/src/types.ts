@@ -22,6 +22,16 @@ export interface CurrentUser {
   status: UserStatus;
   /** Clubs dont l'utilisateur est responsable (membre accepte avec le role responsable). */
   managedClubIds: string[];
+  /** US24 : photo de profil. */
+  avatarUrl?: string | null;
+}
+
+/** US24 : profil modifiable par l'étudiant. */
+export interface ProfileDto {
+  filiere: string | null;
+  niveau: string | null;
+  bio: string | null;
+  avatarUrl: string | null;
 }
 
 export interface StudentSummary {
@@ -29,6 +39,14 @@ export interface StudentSummary {
   email: string;
   firstName: string;
   lastName: string;
+}
+
+/** US24 : étudiant tel que vu par les responsables de ses clubs. */
+export interface StudentDetails extends StudentSummary {
+  filiere: string | null;
+  niveau: string | null;
+  bio?: string | null;
+  avatarUrl?: string | null;
 }
 
 export interface ClubDto {
@@ -50,7 +68,7 @@ export interface MembershipRequestDto {
   message: string | null;
   createdAt: string;
   decidedAt: string | null;
-  student: StudentSummary & { filiere: string | null; niveau: string | null };
+  student: StudentDetails;
 }
 
 /** US09 : membre accepté d'un club (`id` = identifiant de l'adhésion). */
@@ -60,7 +78,7 @@ export interface ClubMemberDto {
   role: MembershipRole;
   /** Date d'acceptation (ou de création pour les responsables désignés à la création du club). */
   joinedAt: string;
-  student: StudentSummary & { filiere: string | null; niveau: string | null };
+  student: StudentDetails;
 }
 
 /** US10 : annonce publiée par les responsables d'un club. */

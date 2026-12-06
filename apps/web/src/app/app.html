@@ -38,9 +38,19 @@
             <span class="bell-count">{{ notifications.unread() > 9 ? '9+' : notifications.unread() }}</span>
           }
         </a>
-        <span class="avatar" aria-hidden="true">{{ userInitials() }}</span>
+        <span class="avatar" aria-hidden="true">
+          @if (auth.user()?.avatarUrl; as photo) {
+            <img [src]="photo" alt="" />
+          } @else {
+            {{ userInitials() }}
+          }
+        </span>
         <span class="who">
-          <strong>{{ displayName() }}</strong>
+          @if (allowed('profile:edit')) {
+            <a routerLink="/mon-profil" title="Mon profil"><strong>{{ displayName() }}</strong></a>
+          } @else {
+            <strong>{{ displayName() }}</strong>
+          }
           <small class="badge">{{ roleLabel() }}</small>
         </span>
         <button type="button" class="btn ghost small" (click)="logout()">Se déconnecter</button>

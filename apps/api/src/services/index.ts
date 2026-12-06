@@ -8,6 +8,7 @@ import { MemberService } from './member.service.js';
 import { MembershipService } from './membership.service.js';
 import { NotificationService } from './notification.service.js';
 import { PostService } from './post.service.js';
+import { ProfileService } from './profile.service.js';
 import { RegistrationService } from './registration.service.js';
 import { ReportService } from './report.service.js';
 import { StatsService } from './stats.service.js';
@@ -29,6 +30,7 @@ export interface Services {
   dashboard: DashboardService;
   notifications: NotificationService;
   stats: StatsService;
+  profiles: ProfileService;
 }
 
 export function createServices(deps: Deps): Services {
@@ -47,5 +49,6 @@ export function createServices(deps: Deps): Services {
     dashboard: new DashboardService(deps),
     notifications: new NotificationService(deps),
     stats: new StatsService(deps),
+    profiles: new ProfileService(deps),
   };
 }

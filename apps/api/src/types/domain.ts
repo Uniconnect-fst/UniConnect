@@ -17,6 +17,8 @@ import type {
   PersonDto,
   PostDto,
   PostInput,
+  ProfileDto,
+  ProfileInput,
   ReportDto,
   ReportInput,
   ReportQueueItemDto,
@@ -62,6 +64,10 @@ export interface UserRepository {
   setRole(id: string, role: UserRole): Promise<void>;
   /** US19 : identifiant du compte chez le fournisseur d'identité, ou null. */
   clerkIdOf(id: string): Promise<string | null>;
+  /** US24 : profil (photo, filière, niveau, bio), ou null. */
+  findProfile(id: string): Promise<ProfileDto | null>;
+  /** US24 : remplace le profil. */
+  updateProfile(id: string, profile: ProfileInput): Promise<void>;
 }
 
 export interface NewClub {
