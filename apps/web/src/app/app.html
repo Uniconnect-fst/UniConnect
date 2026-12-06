@@ -23,6 +23,20 @@
 
     <div class="account">
       @if (auth.user()) {
+        <a
+          routerLink="/notifications"
+          class="bell"
+          routerLinkActive="active"
+          [attr.aria-label]="notifications.unread() > 0 ? 'Notifications : ' + notifications.unread() + ' non lues' : 'Notifications'"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 9a6 6 0 1 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9Z" />
+            <path d="M10 19a2 2 0 0 0 4 0" />
+          </svg>
+          @if (notifications.unread() > 0) {
+            <span class="bell-count">{{ notifications.unread() > 9 ? '9+' : notifications.unread() }}</span>
+          }
+        </a>
         <span class="avatar" aria-hidden="true">{{ userInitials() }}</span>
         <span class="who">
           <strong>{{ displayName() }}</strong>

@@ -1,6 +1,9 @@
 import { Routes } from '@angular/router';
 import { permissionGuard } from './core/guards/auth.guards';
+import { AdminClubsPage } from './pages/admin/admin-clubs.page';
+import { AdminDashboardPage } from './pages/admin/admin-dashboard.page';
 import { AdminNewClubPage } from './pages/admin/admin-new-club.page';
+import { AdminUsersPage } from './pages/admin/admin-users.page';
 import { AdminReportsPage } from './pages/admin/admin-reports.page';
 import { AgendaPage } from './pages/events/agenda.page';
 import { EventDetailPage } from './pages/events/event-detail.page';
@@ -9,6 +12,7 @@ import { ManageClubPage } from './pages/manage-club/manage-club.page';
 import { ClubPage } from './pages/clubs/club.page';
 import { ClubsPage } from './pages/clubs/clubs.page';
 import { MySpacePage } from './pages/my-space/my-space.page';
+import { NotificationsPage } from './pages/notifications/notifications.page';
 import { SignInPage } from './pages/auth/sign-in.page';
 import { SignUpPage } from './pages/auth/sign-up.page';
 
@@ -33,6 +37,26 @@ export const routes: Routes = [
     canActivate: [permissionGuard('nav:gerer-club')],
   },
   {
+    path: 'notifications',
+    component: NotificationsPage, // US25
+    canActivate: [permissionGuard('notifications:read')],
+  },
+  {
+    path: 'administration/tableau-de-bord',
+    component: AdminDashboardPage, // US23
+    canActivate: [permissionGuard('stats:view')],
+  },
+  {
+    path: 'administration/clubs',
+    component: AdminClubsPage, // US18
+    canActivate: [permissionGuard('club:toggle')],
+  },
+  {
+    path: 'administration/comptes',
+    component: AdminUsersPage, // US19
+    canActivate: [permissionGuard('user:manage')],
+  },
+  {
     path: 'administration/clubs/nouveau',
     component: AdminNewClubPage,
     canActivate: [permissionGuard('club:create')],
@@ -45,7 +69,7 @@ export const routes: Routes = [
   {
     path: 'administration',
     pathMatch: 'full',
-    redirectTo: 'administration/clubs/nouveau',
+    redirectTo: 'administration/tableau-de-bord',
   },
   { path: '**', redirectTo: '' },
 ];

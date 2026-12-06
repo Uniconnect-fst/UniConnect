@@ -7,8 +7,11 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
   imports: [RouterLink, RouterLinkActive],
   template: `
     <nav class="tabs" aria-label="Administration">
-      <a routerLink="/administration/clubs/nouveau" routerLinkActive="active">Créer un club</a>
+      <a routerLink="/administration/tableau-de-bord" routerLinkActive="active">Tableau de bord</a>
+      <a routerLink="/administration/clubs" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Clubs</a>
+      <a routerLink="/administration/comptes" routerLinkActive="active">Comptes</a>
       <a routerLink="/administration/signalements" routerLinkActive="active">Signalements</a>
+      <a routerLink="/administration/clubs/nouveau" routerLinkActive="active">Nouveau club</a>
     </nav>
   `,
 })

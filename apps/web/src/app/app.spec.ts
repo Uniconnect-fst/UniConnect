@@ -56,4 +56,16 @@ describe('App', () => {
     expect(header).not.toContain('Administration');
     expect(header).not.toContain('Mon espace');
   });
+  it('connecté : la cloche mène aux notifications ; visiteur : pas de cloche', () => {
+    TestBed.configureTestingModule({ imports: [App], providers: [provideRouter([]), provideHttpClient()] });
+    const auth = TestBed.inject(AuthService);
+    auth.user.set(user('etudiant') as never);
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const bell = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>('a.bell');
+    expect(bell?.getAttribute('href')).toBe('/notifications');
+    auth.user.set(null);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('a.bell')).toBeNull();
+  });
 });

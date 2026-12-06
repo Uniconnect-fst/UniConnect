@@ -2,6 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { USER_ROLE_LABELS, can, type Action } from '@uniconnect/shared';
 import { AuthService } from './core/services/auth.service';
+import { NotificationService } from './core/services/notification.service';
 
 @Component({
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
@@ -11,6 +12,7 @@ import { AuthService } from './core/services/auth.service';
 })
 export class App {
   protected readonly auth = inject(AuthService);
+  protected readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
 
   /** US02 : liens affichés selon le rôle (même règle `can()` que l'API). */
