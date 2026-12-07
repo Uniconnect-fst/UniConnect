@@ -1,4 +1,4 @@
-import type { AdminUserDto, CurrentUser, StudentSummary, UserRole, UserStatus } from '@uniconnect/shared';
+import type { AdminUserDto, CurrentUser, ProfileDto, ProfileInput, StudentSummary, UserRole, UserStatus } from '@uniconnect/shared';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Identity, UserRepository } from '../types/domain.js';
 import { UNIQUE_VIOLATION } from './rows.js';
@@ -10,9 +10,10 @@ interface UserRow {
   last_name: string;
   role: CurrentUser['role'];
   status: CurrentUser['status'];
+  avatar_url?: string | null;
 }
 
-const USER_COLUMNS = 'id,email,first_name,last_name,role,status';
+const USER_COLUMNS = 'id,email,first_name,last_name,role,status,avatar_url';
 const ADMIN_COLUMNS = 'id,email,first_name,last_name,role,status,created_at';
 
 interface AdminRow extends UserRow {
@@ -50,6 +51,7 @@ export class SupabaseUserRepository implements UserRepository {
       role: row.role,
       status: row.status,
       managedClubIds: (data ?? []).map((m) => m.club_id as string),
+      avatarUrl: row.avatar_url ?? null,
     };
   }
 
@@ -144,5 +146,19 @@ export class SupabaseUserRepository implements UserRepository {
     const { data, error } = await this.db.from('users').select('clerk_id').eq('id', id).maybeSingle();
     if (error) throw error;
     return (data as { clerk_id: string } | null)?.clerk_id ?? null;
+  }
+
+  async findProfile(id: string): Promise<ProfileDto | null> {
+    const { data, error } = await this.db.from('users').select('filiere,niveau,bio,avatar_url').eq('id', id).maybeSingle();
+    if (error) throw error;
+    return data ? { filiere: data.filiere, niveau: data.niveau, bio: data.bio, avatarUrl: data.avatar_url } : null;
+  }
+
+  async updateProfile(id: string, { filiere, niveau, bio, avatarUrl }: ProfileInput): Promise<void> {
+    const { error } = await this.db
+      .from('users')
+      .update({ filiere, niveau, bio, avatar_url: avatarUrl, updated_at: new Date().toISOString() })
+      .eq('id', id);
+    if (error) throw error;
   }
 }

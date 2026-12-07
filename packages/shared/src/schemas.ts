@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CLUB_CATEGORIES, USER_ROLES, USER_STATUSES, REPORT_REASONS, REPORT_TARGET_TYPES, VISIBILITIES } from './enums.js';
+import { CLUB_CATEGORIES, USER_ROLES, USER_STATUSES, REPORT_REASONS, REPORT_TARGET_TYPES, STUDY_LEVELS, VISIBILITIES } from './enums.js';
 
 export const createClubSchema = z.object({
   name: z.string().trim().min(2, 'Nom trop court').max(80, 'Nom trop long'),
@@ -97,11 +97,22 @@ export const eventInputSchema = z
   });
 export type EventInput = z.infer<typeof eventInputSchema>;
 
-/** US05 : agenda des événements à venir, paginé (`?page=2`). */
+/** US05 : agenda des événements à venir, paginé (`?page=2`) ; US29 : filtres combinables. */
 export const AGENDA_PAGE_SIZE = 10;
 export const agendaQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(10000).default(1),
+  /** Adresse (slug) du club organisateur. */
+  club: z.string().regex(/^[a-z0-9-]{1,80}$/, 'Club invalide').optional(),
+  category: z.enum(CLUB_CATEGORIES).optional(),
+  /** Période, jours inclus, à l'heure du campus (« 2026-12-09 »). */
+  from: z.string().date('Date invalide').optional(),
+  to: z.string().date('Date invalide').optional(),
 });
+export type AgendaQuery = z.infer<typeof agendaQuerySchema>;
+
+/** US29 : instant ISO où commence un jour du campus (Tunis : UTC+1 toute l'année), décalé de `plusDays` jours. */
+export const campusDayStart = (day: string, plusDays = 0): string =>
+  new Date(Date.parse(`${day}T00:00:00+01:00`) + plusDays * 86_400_000).toISOString();
 
 /** US21 : signalement d'un contenu (motif + commentaire, obligatoire pour « autre »). */
 export const reportInputSchema = z
@@ -158,6 +169,40 @@ export const updateUserSchema = z
   })
   .refine((v) => v.role !== undefined || v.status !== undefined, { message: 'Rien à modifier' });
 export type UpdateUserInput = z.infer<typeof updateUserSchema>;
+
+/** Champ vide = « non renseigné ». */
+const emptyToNull = (value: unknown) => (typeof value === 'string' && value.trim() === '' ? null : value);
+
+/** US24 : profil de l'étudiant ; tous les champs sont envoyés, null (ou vide) pour un champ non renseigné. */
+export const profileInputSchema = z.object({
+  filiere: z.preprocess(
+    emptyToNull,
+    z.string().trim().min(2, 'Filière trop courte').max(80, 'Filière trop longue (80 caractères maximum)').nullable(),
+  ),
+  niveau: z.preprocess(emptyToNull, z.enum(STUDY_LEVELS, { message: 'Niveau invalide' }).nullable()),
+  bio: z.preprocess(emptyToNull, z.string().trim().max(500, 'Bio trop longue (500 caractères maximum)').nullable()),
+  /** Photo hébergée par Clerk : aucune autre adresse n'est acceptée. */
+  avatarUrl: z.preprocess(
+    emptyToNull,
+    z.string().max(1000).regex(/^https:\/\/img\.clerk\.com\/\S+$/, 'Photo invalide').nullable(),
+  ),
+});
+export type ProfileInput = z.infer<typeof profileInputSchema>;
+
+/** US15 : profil du club modifié par ses responsables (les images sont envoyées à part). */
+export const clubProfileSchema = z.object({
+  description: z.string().trim().max(2000, 'Description trop longue (2000 caractères maximum)'),
+  category: z.enum(CLUB_CATEGORIES, { message: 'Catégorie invalide' }),
+});
+export type ClubProfileInput = z.infer<typeof clubProfileSchema>;
+
+/** US15 : images du club et limites de téléversement. */
+export const CLUB_IMAGE_KINDS = ['logo', 'banner'] as const;
+export const clubImageKindSchema = z.enum(CLUB_IMAGE_KINDS, { message: 'Image invalide' });
+export type ClubImageKind = (typeof CLUB_IMAGE_KINDS)[number];
+export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+export type ImageType = (typeof IMAGE_TYPES)[number];
+export const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 
 /** US18 : désactivation ou réactivation d'un club. */
 export const clubStatusSchema = z.object({ isActive: z.boolean() });

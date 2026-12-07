@@ -5,8 +5,8 @@ import { adminUserQuerySchema, clubStatusSchema, updateUserSchema } from './sche
 const actor = (role: Actor['role'], status: Actor['status'] = 'actif'): Actor => ({ role, status, managedClubIds: [] });
 
 describe('V2 - permissions', () => {
-  it('comptes, chiffres clés et activation des clubs : administrateurs actifs uniquement', () => {
-    for (const action of ['user:manage', 'stats:view', 'club:toggle'] as const) {
+  it('comptes et chiffres clés : administrateurs actifs uniquement', () => {
+    for (const action of ['user:manage', 'stats:view'] as const) {
       expect(can(actor('administrateur'), action)).toBe(true);
       expect(can(actor('enseignant'), action)).toBe(false);
       expect(can(actor('etudiant'), action)).toBe(false);

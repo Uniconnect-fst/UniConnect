@@ -18,13 +18,17 @@ export function adminController({ users, clubs, accounts, dashboard }: Pick<Serv
 
   const createClub: RequestHandler = async (req, res) => {
     const input = createClubSchema.parse(req.body);
-    res.status(201).json({ club: await clubs.create(input, req.user!.id) });
+    res.status(201).json({ club: await clubs.create(input, req.user!) });
+  };
+
+  const listClubs: RequestHandler = async (req, res) => {
+    res.json({ clubs: await clubs.listSupervisedBy(req.user!) });
   };
 
   const setClubStatus: RequestHandler = async (req, res) => {
     const { clubId } = clubIdOf(req);
     const { isActive } = clubStatusSchema.parse(req.body);
-    res.json({ club: await clubs.setActive(clubId, isActive) });
+    res.json({ club: await clubs.setActive(clubId, isActive, req.user!) });
   };
 
   const listUsers: RequestHandler = async (req, res) => {
@@ -42,5 +46,5 @@ export function adminController({ users, clubs, accounts, dashboard }: Pick<Serv
     res.json({ stats: await dashboard.get() });
   };
 
-  return { searchStudents, createClub, setClubStatus, listUsers, updateUser, getStats };
+  return { searchStudents, createClub, listClubs, setClubStatus, listUsers, updateUser, getStats };
 }

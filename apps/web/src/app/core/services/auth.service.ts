@@ -55,6 +55,15 @@ export class AuthService {
     this.user.set(null);
   }
 
+  /** US24 : remplace la photo du compte (hébergée par Clerk) et renvoie son adresse ; null la supprime. */
+  async setPhoto(file: File | null): Promise<string | null> {
+    const account = this.clerk.user;
+    if (!account) throw new Error('Session expirée');
+    await account.setProfileImage({ file });
+    await account.reload();
+    return file ? (this.clerk.user?.imageUrl ?? null) : null;
+  }
+
   /** Charge le profil local ; un compte refusé (suspendu…) est déconnecté immédiatement. */
   async refresh(): Promise<void> {
     if (!this.clerk.session) {

@@ -1,14 +1,14 @@
-import { slugify, type ClubDto, type CreateClubInput, type CurrentUser } from '@uniconnect/shared';
+import { canSuperviseClub, slugify, type ClubCardDto, type ClubDto, type CreateClubInput, type CurrentUser } from '@uniconnect/shared';
 import { HttpError } from '../lib/http-error.js';
 import type { Deps } from '../types/domain.js';
 
 const MAX_SLUG_ATTEMPTS = 20;
 
 export class ClubService {
-  constructor(private readonly deps: Pick<Deps, 'clubs' | 'users'>) {}
+  constructor(private readonly deps: Pick<Deps, 'clubs' | 'users' | 'directory'>) {}
 
-  /** US17 : crée le club (URL unique, suffixée si besoin) et désigne son responsable. */
-  async create(input: CreateClubInput, createdBy: string): Promise<ClubDto> {
+  /** US17 : crée le club (URL unique, suffixée si besoin) et désigne son responsable. US20 : officiel s'il est créé par un enseignant. */
+  async create(input: CreateClubInput, creator: CurrentUser): Promise<ClubDto> {
     const base = slugify(input.name);
     if (!base) throw new HttpError(400, 'Nom de club invalide', 'VALIDATION');
 
@@ -24,8 +24,8 @@ export class ClubService {
         slug,
         description: input.description,
         category: input.category,
-        isOfficial: false,
-        createdBy,
+        isOfficial: creator.role === 'enseignant',
+        createdBy: creator.id,
         responsableId: responsable.id,
       });
       if (result !== 'slug_taken') return result;
@@ -34,10 +34,20 @@ export class ClubService {
   }
 
   /** US18 : désactive ou réactive un club ; rien n'est supprimé, la réactivation retrouve toutes les données. */
-  async setActive(clubId: string, isActive: boolean): Promise<ClubDto> {
+  async setActive(clubId: string, isActive: boolean, actor: CurrentUser): Promise<ClubDto> {
+    const [target] = await this.deps.clubs.findByIds([clubId]);
+    if (target && !canSuperviseClub(actor, target)) {
+      throw new HttpError(403, 'Un enseignant ne gère que les clubs officiels', 'FORBIDDEN');
+    }
     const club = await this.deps.clubs.setActive(clubId, isActive);
     if (!club) throw new HttpError(404, 'Club introuvable', 'NOT_FOUND');
     return club;
+  }
+
+  /** US18 + US20 : clubs que l'utilisateur peut désactiver ou réactiver, désactivés compris. */
+  async listSupervisedBy(user: CurrentUser): Promise<ClubCardDto[]> {
+    const clubs = await this.deps.directory.listClubs({ includeInactive: true });
+    return clubs.filter((club) => canSuperviseClub(user, club));
   }
 
   /** Clubs gérés par l'utilisateur (sélecteur de « Gérer mon club »). */

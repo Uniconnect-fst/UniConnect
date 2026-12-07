@@ -8,6 +8,7 @@ export type Action =
   | 'nav:mon-espace'
   | 'nav:gerer-club'
   | 'nav:administration'
+  | 'nav:clubs-officiels'
   | 'club:create'
   | 'user:search'
   | 'club:manage'
@@ -18,7 +19,8 @@ export type Action =
   | 'user:manage'
   | 'stats:view'
   | 'club:toggle'
-  | 'notifications:read';
+  | 'notifications:read'
+  | 'profile:edit';
 
 export interface Actor {
   role: UserRole;
@@ -39,13 +41,16 @@ export function can(actor: Actor | null | undefined, action: Action, resource: R
     case 'nav:gerer-club':
       return actor.managedClubIds.length > 0;
     case 'nav:administration':
-    case 'club:create':
-    case 'user:search':
     case 'report:handle': // US22
     case 'user:manage': // US19
     case 'stats:view': // US23
-    case 'club:toggle': // US18
       return isAdmin;
+    case 'nav:clubs-officiels': // US20
+      return actor.role === 'enseignant';
+    case 'club:create': // US17 ; US20 : un club créé par un enseignant est toujours officiel
+    case 'user:search':
+    case 'club:toggle': // US18 ; US20 : un enseignant se limite aux clubs officiels (voir `canSuperviseClub`)
+      return isAdmin || actor.role === 'enseignant';
     case 'notifications:read': // US25
       return true;
     case 'club:manage':
@@ -56,10 +61,18 @@ export function can(actor: Actor | null | undefined, action: Action, resource: R
     case 'membership:request':
       // US07 : demander à rejoindre un club, annuler sa demande ou quitter le club : réservé aux étudiants.
       return actor.role === 'etudiant';
+    case 'profile:edit':
+      // US24 : chaque étudiant modifie son propre profil.
+      return actor.role === 'etudiant';
     case 'report:create':
       // US21 : tout utilisateur connecté (et actif) peut signaler un contenu.
       return true;
   }
+}
+
+/** US18 + US20 : un administrateur supervise tous les clubs, un enseignant seulement les clubs officiels. */
+export function canSuperviseClub(actor: Actor | null | undefined, club: { isOfficial: boolean }): boolean {
+  return can(actor, 'club:toggle') && (actor?.role === 'administrateur' || club.isOfficial);
 }
 
 /** Lecteur d'un contenu de club : null pour un visiteur non connecté. */

@@ -1,5 +1,7 @@
-import { Router } from 'express';
+import { IMAGE_MAX_BYTES, IMAGE_TYPES } from '@uniconnect/shared';
+import { Router, raw } from 'express';
 import { clubController } from '../controllers/club.controller.js';
+import { clubProfileController } from '../controllers/club-profile.controller.js';
 import { eventController } from '../controllers/event.controller.js';
 import { memberController } from '../controllers/member.controller.js';
 import { membershipController } from '../controllers/membership.controller.js';
@@ -14,6 +16,7 @@ import type { Services } from '../services/index.js';
 export function manageRoutes(services: Services): Router {
   const router = Router();
   const clubs = clubController(services);
+  const clubProfile = clubProfileController(services);
   const memberships = membershipController(services);
   const members = memberController(services);
   const posts = postController(services);
@@ -23,6 +26,13 @@ export function manageRoutes(services: Services): Router {
   const canManageClub = requirePermission('club:manage', clubIdOf);
 
   router.get('/manage/clubs', requirePermission('nav:gerer-club'), clubs.listManaged);
+
+  // US15 : profil du club ; l'image est le corps de la requête, lu seulement après la vérification des droits.
+  const readImage = raw({ type: [...IMAGE_TYPES], limit: IMAGE_MAX_BYTES });
+  router.get('/manage/clubs/:clubId/profile', canManageClub, clubProfile.get);
+  router.put('/manage/clubs/:clubId/profile', canManageClub, clubProfile.update);
+  router.put('/manage/clubs/:clubId/images/:kind', canManageClub, readImage, clubProfile.setImage);
+  router.delete('/manage/clubs/:clubId/images/:kind', canManageClub, clubProfile.removeImage);
 
   // US08 : demandes d'adhésion
   router.get('/manage/clubs/:clubId/requests', canManageClub, memberships.listPending);

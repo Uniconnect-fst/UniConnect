@@ -3,7 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { environment } from '../../../environments/environment';
-import type { ClubCardDto } from '@uniconnect/shared';
+import type { ClubCardDto, UserRole } from '@uniconnect/shared';
+import { AuthService } from '../../core/services/auth.service';
 import { AdminClubsPage } from './admin-clubs.page';
 
 const club = (over: Partial<ClubCardDto>): ClubCardDto => ({
@@ -20,14 +21,15 @@ const club = (over: Partial<ClubCardDto>): ClubCardDto => ({
 });
 
 describe('AdminClubsPage (US18)', () => {
-  async function setup(clubs: ClubCardDto[]) {
+  async function setup(clubs: ClubCardDto[], role: UserRole = 'administrateur') {
     TestBed.configureTestingModule({
       imports: [AdminClubsPage],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
+    TestBed.inject(AuthService).user.set({ id: 'u1', email: 'a@b.tn', firstName: 'A', lastName: 'B', role, status: 'actif', managedClubIds: [] });
     const fixture = TestBed.createComponent(AdminClubsPage);
     const http = TestBed.inject(HttpTestingController);
-    http.expectOne(`${environment.apiUrl}/clubs`).flush({ clubs });
+    http.expectOne(`${environment.apiUrl}/admin/clubs`).flush({ clubs });
     const settle = async () => {
       await fixture.whenStable();
       fixture.detectChanges();
@@ -43,6 +45,19 @@ describe('AdminClubsPage (US18)', () => {
     expect(el.querySelectorAll('.admin-row')).toHaveLength(2);
     expect(text()).toContain('Désactivé');
     expect(text()).toContain('Tech · 4 membres');
+  });
+
+  it('enseignant (US20) : clubs officiels, sans les autres onglets ; un club désactivé n’a pas de lien', async () => {
+    const { el, text } = await setup([club({ isOfficial: true }), club({ id: 'c2', slug: 'x', name: 'Club X', isOfficial: true, isActive: false })], 'enseignant');
+    expect(el.querySelector('h1')!.textContent).toBe('Clubs officiels');
+    expect([...el.querySelectorAll('.tabs a')].map((a) => a.textContent)).toEqual(['Clubs', 'Nouveau club']);
+    expect(el.querySelectorAll('a.agenda-title')).toHaveLength(1);
+    expect(text()).toContain('Club X');
+  });
+
+  it('administrateur : tous les onglets', async () => {
+    const { el } = await setup([club({})]);
+    expect(el.querySelectorAll('.tabs a')).toHaveLength(5);
   });
 
   it('désactiver demande une confirmation, puis envoie le changement', async () => {

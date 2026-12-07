@@ -176,3 +176,68 @@ describe('US05 - détail d’un événement', () => {
     expect((await request(app).get(`/api/events/${created.id}`).set(auth('root'))).status).toBe(200);
   });
 });
+
+describe('US29 - filtres de l’agenda', () => {
+  /** Club Robotique (tech) et Club Théâtre (arts), avec des événements publics à des dates fixes. */
+  async function withTwoClubs() {
+    const ctx = await withClub();
+    const theatre = (
+      await request(ctx.app)
+        .post('/api/admin/clubs')
+        .set(auth('root'))
+        .send({ name: 'Club Théâtre', category: 'arts', responsableId: ctx.user('nour').id })
+    ).body.club as { id: string; slug: string };
+    const on = (title: string, startsAt: string) => ({
+      ...eventIn(1),
+      title,
+      startsAt,
+      endsAt: new Date(Date.parse(startsAt) + HOUR).toISOString(),
+      registrationDeadline: startsAt,
+      visibility: 'public' as const,
+    });
+    // 23:30 UTC le 9 = 00:30 le 10 à Tunis.
+    await ctx.events.create(ctx.robotique.id, on('Robots 1', '2099-03-05T17:00:00.000Z'));
+    await ctx.events.create(ctx.robotique.id, on('Robots 2', '2099-03-09T23:30:00.000Z'));
+    await ctx.events.create(theatre.id, on('Pièce', '2099-03-10T18:00:00.000Z'));
+    const search = async (query: string) => titles(await request(ctx.app).get(`/api/events?${query}`));
+    return { ...ctx, theatre, search };
+  }
+
+  it('par club et par catégorie', async () => {
+    const { search, theatre } = await withTwoClubs();
+    expect(await search(`club=${theatre.slug}`)).toEqual(['Pièce']);
+    expect(await search('category=tech')).toEqual(['Robots 1', 'Robots 2']);
+    expect(await search('club=inconnu')).toEqual([]);
+  });
+
+  it('par période, jours inclus, à l’heure du campus', async () => {
+    const { search } = await withTwoClubs();
+    expect(await search('from=2099-03-10')).toEqual(['Robots 2', 'Pièce']);
+    expect(await search('to=2099-03-09')).toEqual(['Robots 1']);
+    expect(await search('from=2099-03-10&to=2099-03-10')).toEqual(['Robots 2', 'Pièce']);
+  });
+
+  it('filtres combinés, et total correspondant', async () => {
+    const { app, search } = await withTwoClubs();
+    expect(await search('category=tech&from=2099-03-06')).toEqual(['Robots 2']);
+    expect(await search('club=club-robotique&category=arts')).toEqual([]);
+    expect((await request(app).get('/api/events?category=tech')).body.total).toBe(2);
+  });
+
+  it('une période passée ne fait pas réapparaître les événements passés', async () => {
+    const { events, robotique, search } = await withTwoClubs();
+    await events.create(robotique.id, { ...eventIn(-5), visibility: 'public' });
+    expect(await search('from=2000-01-01&to=2099-01-01')).toEqual([]);
+  });
+
+  it('un filtre ne révèle pas les événements réservés aux membres', async () => {
+    const { events, robotique, search } = await withTwoClubs();
+    await events.create(robotique.id, { ...eventIn(2), title: 'Interne', visibility: 'membres' });
+    expect(await search('club=club-robotique')).not.toContain('Interne');
+  });
+
+  it.each(['category=inconnue', 'from=demain', 'to=2099-02-31', 'club=a,b'])('refuse « %s »', async (query) => {
+    const { app } = await withClub();
+    expect((await request(app).get(`/api/events?${query}`)).status).toBe(400);
+  });
+});

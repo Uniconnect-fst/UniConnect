@@ -13,6 +13,7 @@ import { ClubPage } from './pages/clubs/club.page';
 import { ClubsPage } from './pages/clubs/clubs.page';
 import { CampusMapPage } from './pages/campus/campus-map.page';
 import { MySpacePage } from './pages/my-space/my-space.page';
+import { ProfilePage } from './pages/profile/profile.page';
 import { NotificationsPage } from './pages/notifications/notifications.page';
 import { SignInPage } from './pages/auth/sign-in.page';
 import { SignUpPage } from './pages/auth/sign-up.page';
@@ -32,6 +33,11 @@ export const routes: Routes = [
     path: 'mon-espace',
     component: MySpacePage, // US13
     canActivate: [permissionGuard('nav:mon-espace')],
+  },
+  {
+    path: 'mon-profil',
+    component: ProfilePage, // US24
+    canActivate: [permissionGuard('profile:edit')],
   },
   {
     path: 'gerer-mon-club',

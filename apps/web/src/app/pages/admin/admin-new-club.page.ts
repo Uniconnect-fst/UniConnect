@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import {
   CLUB_CATEGORIES,
   CLUB_CATEGORY_LABELS,
+  can,
   slugify,
   type ClubCategory,
   type ClubDto,
@@ -12,6 +13,7 @@ import {
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { apiErrorMessage } from '../../core/format';
+import { AuthService } from '../../core/services/auth.service';
 import { AdminNavComponent } from './admin-nav.component';
 
 /** US17 : création d'un club et désignation de son responsable parmi les étudiants. */
@@ -21,8 +23,8 @@ import { AdminNavComponent } from './admin-nav.component';
   template: `
     <section class="page">
       <header class="page-head">
-        <p class="eyebrow">Administration</p>
-        <h1>Créer un club</h1>
+        <p class="eyebrow">{{ teacher() ? 'Espace enseignant' : 'Administration' }}</p>
+        <h1>{{ teacher() ? 'Créer un club officiel' : 'Créer un club' }}</h1>
         <p class="muted">Renseignez le club, puis désignez son responsable parmi les étudiants.</p>
         <app-admin-nav />
       </header>
@@ -136,6 +138,10 @@ export class AdminNewClubPage {
   private readonly http = inject(HttpClient);
   protected readonly categories = CLUB_CATEGORIES;
   protected readonly labels = CLUB_CATEGORY_LABELS;
+
+  /** US20 : un enseignant ne voit et ne crée que des clubs officiels. */
+  private readonly auth = inject(AuthService);
+  protected readonly teacher = computed(() => can(this.auth.user(), 'nav:clubs-officiels'));
 
   protected readonly name = signal('');
   protected readonly description = signal('');

@@ -4,6 +4,10 @@ export type UserRole = (typeof USER_ROLES)[number];
 export const USER_STATUSES = ['actif', 'suspendu'] as const;
 export type UserStatus = (typeof USER_STATUSES)[number];
 
+/** US24 : niveaux d'études (licence, master, cycle ingénieur, doctorat). */
+export const STUDY_LEVELS = ['L1', 'L2', 'L3', 'M1', 'M2', 'ING1', 'ING2', 'ING3', 'Doctorat'] as const;
+export type StudyLevel = (typeof STUDY_LEVELS)[number];
+
 export const MEMBERSHIP_STATUSES = ['en_attente', 'accepte', 'refuse'] as const;
 export type MembershipStatus = (typeof MEMBERSHIP_STATUSES)[number];
 

@@ -7,6 +7,7 @@ import {
   SupabaseClubRepository,
   SupabaseDirectoryRepository,
   SupabaseEventRepository,
+  SupabaseImageRepository,
   SupabaseMemberRepository,
   SupabaseMembershipRepository,
   SupabasePostRepository,
@@ -33,6 +34,7 @@ const app = createApp(
     reports: new SupabaseReportRepository(db),
     directory: new SupabaseDirectoryRepository(db),
     stats: new SupabaseStatsRepository(db),
+    images: new SupabaseImageRepository(db),
     adminEmails: new Set(env.ADMIN_EMAILS),
   },
 );

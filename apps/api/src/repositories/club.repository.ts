@@ -1,6 +1,6 @@
 import type { ClubDto } from '@uniconnect/shared';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { ClubRepository, NewClub } from '../types/domain.js';
+import type { ClubProfilePatch, ClubRepository, NewClub } from '../types/domain.js';
 import { UNIQUE_VIOLATION } from './rows.js';
 
 const CLUB_COLUMNS = 'id,slug,name,description,category,is_official,is_active';
@@ -50,6 +50,15 @@ export class SupabaseClubRepository implements ClubRepository {
     const { data, error } = await this.db.from('clubs').select(CLUB_COLUMNS).in('id', [...ids]).order('name');
     if (error) throw error;
     return ((data ?? []) as ClubRow[]).map(toClub);
+  }
+
+  async updateProfile(id: string, { description, category, logoUrl, bannerUrl }: ClubProfilePatch): Promise<void> {
+    // Un champ `undefined` n'est pas envoyé : il garde sa valeur.
+    const { error } = await this.db
+      .from('clubs')
+      .update({ description, category, logo_url: logoUrl, banner_url: bannerUrl, updated_at: new Date().toISOString() })
+      .eq('id', id);
+    if (error) throw error;
   }
 
   async setActive(id: string, isActive: boolean): Promise<ClubDto | null> {

@@ -15,6 +15,8 @@ import type {
   MyMembershipDto,
   PostDto,
   PostInput,
+  ProfileDto,
+  ProfileInput,
   ReportDto,
   ReportInput,
   ReportQueueItemDto,
@@ -29,6 +31,7 @@ import { createApp } from '../src/app.js';
 import { compareMembers } from '../src/repositories/member.repository.js';
 import { compareRegistrations } from '../src/repositories/registration.repository.js';
 import type {
+  ClubProfilePatch,
   ClubRepository,
   Deps,
   DirectoryRepository,
@@ -81,7 +84,7 @@ export class MembershipStore {
   }
 }
 
-type StoredUser = CurrentUser & { clerkId: string; filiere: string | null; niveau: string | null; createdAt: string };
+type StoredUser = CurrentUser & { clerkId: string; filiere: string | null; niveau: string | null; bio: string | null; createdAt: string };
 
 export class FakeUsers implements UserRepository {
   users: StoredUser[] = [];
@@ -105,6 +108,8 @@ export class FakeUsers implements UserRepository {
       status: 'actif' as const,
       filiere: null,
       niveau: null,
+      bio: null,
+      avatarUrl: null,
       createdAt: new Date().toISOString(),
       // Comme en base : calculé à partir des adhésions « responsable » acceptées.
       get managedClubIds() {
@@ -154,9 +159,18 @@ export class FakeUsers implements UserRepository {
     return this.users.find((u) => u.id === id)?.clerkId ?? null;
   }
 
+  async findProfile(id: string): Promise<ProfileDto | null> {
+    const u = this.users.find((x) => x.id === id);
+    return u ? { filiere: u.filiere, niveau: u.niveau, bio: u.bio, avatarUrl: u.avatarUrl ?? null } : null;
+  }
+  async updateProfile(id: string, profile: ProfileInput) {
+    Object.assign(this.users.find((u) => u.id === id)!, profile);
+  }
+
   student(userId: string) {
     const u = this.users.find((x) => x.id === userId)!;
-    return { id: u.id, email: u.email, firstName: u.firstName, lastName: u.lastName, filiere: u.filiere, niveau: u.niveau };
+    const { id, email, firstName, lastName, filiere, niveau, bio, avatarUrl } = u;
+    return { id, email, firstName, lastName, filiere, niveau, bio, avatarUrl };
   }
 }
 
@@ -190,6 +204,9 @@ export class FakeClubs implements ClubRepository {
   }
   async findByIds(ids: readonly string[]) {
     return this.clubs.filter((c) => ids.includes(c.id)).sort((a, b) => a.name.localeCompare(b.name));
+  }
+  async updateProfile(id: string, patch: ClubProfilePatch) {
+    Object.assign(this.clubs.find((c) => c.id === id)!, patch);
   }
   async setActive(id: string, isActive: boolean) {
     const club = this.clubs.find((c) => c.id === id);
@@ -442,6 +459,16 @@ export class FakeEvents implements EventRepository {
     const all = this.events
       .filter((e) => Date.parse(e.startsAt) > Date.parse(q.after) && this.isShown(e, q.includeHidden))
       .filter((e) => e.visibility === 'public' || q.memberClubIds === 'all' || q.memberClubIds.includes(e.clubId))
+      .filter((e) => {
+        const club = this.clubs.clubs.find((c) => c.id === e.clubId)!;
+        const at = Date.parse(e.startsAt);
+        return (
+          (!q.clubSlug || club.slug === q.clubSlug) &&
+          (!q.category || club.category === q.category) &&
+          (!q.from || at >= Date.parse(q.from)) &&
+          (!q.before || at < Date.parse(q.before))
+        );
+      })
       .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt) || a.id.localeCompare(b.id));
     const from = (q.page - 1) * q.pageSize;
     return { events: all.slice(from, from + q.pageSize).map((e) => this.withClub(e)), total: all.length };
@@ -700,7 +727,7 @@ export class FakeDirectory implements DirectoryRepository {
 
   private card(club: ClubDto): ClubDetailDto {
     const memberCount = this.store.rows.filter((r) => r.clubId === club.id && r.status === 'accepte').length;
-    return { ...club, logoUrl: null, bannerUrl: null, memberCount };
+    return { logoUrl: null, bannerUrl: null, ...club, memberCount };
   }
 
   private dto(r: StoredMembership): MyMembershipDto {
@@ -799,7 +826,19 @@ export function setup(profiles: Record<string, Partial<Identity>> = {}, adminEma
   const stats = new FakeStats(users, clubs, events, reports);
   /** US19 : blocages de connexion demandés au fournisseur d'identité. */
   const bans: { clerkId: string; banned: boolean }[] = [];
+  /** US15 : adresses des images actuellement stockées. */
+  const images = new Set<string>();
   const deps: Deps = {
+    images: {
+      async upload(path) {
+        const url = `https://images.test/${path}`;
+        images.add(url);
+        return url;
+      },
+      async remove(url) {
+        images.delete(url);
+      },
+    },
     identity: {
       async setBanned(clerkId, banned) {
         bans.push({ clerkId, banned });
@@ -844,5 +883,6 @@ export function setup(profiles: Record<string, Partial<Identity>> = {}, adminEma
     reports,
     stats,
     bans,
+    images,
   };
 }

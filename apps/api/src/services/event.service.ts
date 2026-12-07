@@ -1,8 +1,10 @@
 import {
   AGENDA_PAGE_SIZE,
+  campusDayStart,
   canSeeContent,
   type AgendaEventDto,
   type AgendaPageDto,
+  type AgendaQuery,
   type CurrentUser,
   type EventDetailDto,
   type EventDto,
@@ -39,9 +41,11 @@ export class EventService {
 
   /**
    * US05 : événements à venir visibles par `viewer` (null = visiteur non connecté), triés par date, paginés.
+   * US29 : filtrés par club, catégorie et période.
    * US16 : les événements « membres » ne sont renvoyés qu'aux membres du club et aux administrateurs.
    */
-  async listUpcoming(viewer: CurrentUser | null, page: number): Promise<AgendaPageDto> {
+  async listUpcoming(viewer: CurrentUser | null, query: AgendaQuery): Promise<AgendaPageDto> {
+    const { page, club, category, from, to } = query;
     const admin = isAdmin(viewer);
     const memberClubIds = admin
       ? ('all' as const)
@@ -54,6 +58,10 @@ export class EventService {
       pageSize: AGENDA_PAGE_SIZE,
       includeHidden: admin,
       memberClubIds,
+      clubSlug: club,
+      category,
+      from: from && campusDayStart(from),
+      before: to && campusDayStart(to, 1),
     });
     return { events, page, pageSize: AGENDA_PAGE_SIZE, total };
   }

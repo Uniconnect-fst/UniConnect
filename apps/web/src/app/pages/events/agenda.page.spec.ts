@@ -133,4 +133,58 @@ describe('AgendaPage (US05)', () => {
     expect(text()).toContain('Impossible de charger l’agenda');
     expect(text()).toContain('Réessayer');
   });
+
+  describe('filtres (US29)', () => {
+    const isEvents = (req: { url: string }) => req.url === `${environment.apiUrl}/events`;
+    const none = { events: [], page: 1, pageSize: 10, total: 0 };
+    const change = (el: HTMLElement, selector: string, value: string) => {
+      const field = el.querySelector<HTMLInputElement>(selector)!;
+      field.value = value;
+      field.dispatchEvent(new Event('change'));
+    };
+
+    it('les filtres de l’URL sont envoyés à l’API et affichés', async () => {
+      const { http, el, settle } = await setup('/evenements?category=tech&from=2026-12-01&to=2026-12-31&club=club-robotique');
+      http.expectOne((r) => r.url === `${environment.apiUrl}/clubs`).flush({ clubs: [{ id: 'c1', slug: 'club-robotique', name: 'Club Robotique' }] });
+      const req = http.expectOne(isEvents);
+      expect(req.request.params.toString()).toBe('page=1&club=club-robotique&category=tech&from=2026-12-01&to=2026-12-31');
+      req.flush(none);
+      await settle();
+      expect(el.querySelector<HTMLSelectElement>('#agenda-category')!.value).toBe('tech');
+      expect(el.querySelector<HTMLSelectElement>('#agenda-club')!.value).toBe('club-robotique');
+      expect(el.querySelector<HTMLInputElement>('#agenda-from')!.value).toBe('2026-12-01');
+    });
+
+    it('changer un filtre garde les autres dans l’URL et revient à la page 1', async () => {
+      const { http, router, el, settle } = await setup('/evenements?category=tech&page=2');
+      http.expectOne(isEvents).flush({ ...none, page: 2, total: 25 });
+      await settle();
+      change(el, '#agenda-from', '2026-12-01');
+      await settle();
+      expect(router.url).toBe('/evenements?category=tech&from=2026-12-01');
+      expect(http.expectOne(isEvents).request.params.toString()).toBe('page=1&category=tech&from=2026-12-01');
+    });
+
+    it('la pagination conserve les filtres', async () => {
+      const { http, el, settle } = await setup('/evenements?category=tech');
+      http.expectOne(isEvents).flush({ events: [atelier], page: 1, pageSize: 10, total: 25 });
+      await settle();
+      expect(el.querySelector('.pager a')!.getAttribute('href')).toBe('/evenements?category=tech&page=2');
+    });
+
+    it('message clair si rien ne correspond, et bouton pour tout effacer', async () => {
+      const { http, router, el, text, settle } = await setup('/evenements?category=tech');
+      http.expectOne(isEvents).flush(none);
+      await settle();
+      expect(text()).toContain('Aucun événement ne correspond à ces filtres.');
+      [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Effacer les filtres'))!.click();
+      await settle();
+      expect(router.url).toBe('/evenements');
+    });
+
+    it('un filtre invalide dans l’URL est ignoré, les autres restent', async () => {
+      const { http } = await setup('/evenements?category=xxx&from=hier&to=2026-12-31');
+      expect(http.expectOne(isEvents).request.params.toString()).toBe('page=1&to=2026-12-31');
+    });
+  });
 });

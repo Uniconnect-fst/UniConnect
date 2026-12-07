@@ -6,16 +6,17 @@ import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ClubEventsComponent } from '../../components/club-events/club-events.component';
 import { ClubMembersComponent } from '../../components/club-members/club-members.component';
+import { ClubProfileComponent } from '../../components/club-profile/club-profile.component';
 import { ClubPostsComponent } from '../../components/club-posts/club-posts.component';
 import { ClubStatsComponent } from '../../components/club-stats/club-stats.component';
 import { apiErrorMessage, formatDateTime, httpStatus, studyDetails } from '../../core/format';
 
 type Decision = 'accepte' | 'refuse';
 
-/** « Gérer mon club » — US08 : demandes d'adhésion ; US09 : membres ; US10 : annonces ; US11 : événements du club ; US28 : statistiques. */
+/** « Gérer mon club » — US08 : demandes d'adhésion ; US09 : membres ; US10 : annonces ; US11 : événements du club ; US15 : profil du club ; US28 : statistiques. */
 @Component({
   selector: 'app-manage-club-page',
-  imports: [RouterLink, ClubEventsComponent, ClubMembersComponent, ClubPostsComponent, ClubStatsComponent],
+  imports: [RouterLink, ClubEventsComponent, ClubMembersComponent, ClubPostsComponent, ClubProfileComponent, ClubStatsComponent],
   template: `
     <section class="page">
       <header class="page-head">
@@ -64,10 +65,16 @@ type Decision = 'accepte' | 'refuse';
               @for (r of requests(); track r.id) {
                 <li class="request">
                   <div class="request-who">
+                    @if (r.student.avatarUrl; as photo) {
+                      <span class="avatar"><img [src]="photo" alt="" /></span>
+                    }
                     <strong>{{ r.student.firstName }} {{ r.student.lastName }}</strong>
                     <small>{{ r.student.email }}</small>
                     @if (studyDetails(r.student); as details) {
                       <small>{{ details }}</small>
+                    }
+                    @if (r.student.bio; as bio) {
+                      <p class="bio">{{ bio }}</p>
                     }
                     <small class="muted">Demande envoyée le {{ formatDate(r.createdAt) }}</small>
                   </div>
@@ -101,6 +108,8 @@ type Decision = 'accepte' | 'refuse';
             </ul>
           }
         </section>
+
+        <app-club-profile [clubId]="club()!.id" (saved)="profileSaved($event)" />
 
         <app-club-stats [clubId]="club()!.id" [refresh]="membersRefresh()" />
 
@@ -148,6 +157,11 @@ export class ManageClubPage {
     this.clubId.set(id);
     this.notice.set(null);
     void this.loadRequests();
+  }
+
+  /** US15 : l'en-tête reprend aussitôt la nouvelle catégorie. */
+  protected profileSaved(saved: ClubDto): void {
+    this.clubs.update((list) => list.map((c) => (c.id === saved.id ? { ...c, category: saved.category, description: saved.description } : c)));
   }
 
   private async loadClubs(): Promise<void> {

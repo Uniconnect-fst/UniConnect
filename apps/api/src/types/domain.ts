@@ -3,8 +3,11 @@ import type {
   AdminUserDto,
   AgendaEventDto,
   ClubCardDto,
+  ClubCategory,
   ClubDetailDto,
   ClubDto,
+  ClubProfileInput,
+  ImageType,
   ClubMemberDto,
   CurrentUser,
   DecideMembershipInput,
@@ -17,6 +20,8 @@ import type {
   PersonDto,
   PostDto,
   PostInput,
+  ProfileDto,
+  ProfileInput,
   ReportDto,
   ReportInput,
   ReportQueueItemDto,
@@ -62,6 +67,10 @@ export interface UserRepository {
   setRole(id: string, role: UserRole): Promise<void>;
   /** US19 : identifiant du compte chez le fournisseur d'identité, ou null. */
   clerkIdOf(id: string): Promise<string | null>;
+  /** US24 : profil (photo, filière, niveau, bio), ou null. */
+  findProfile(id: string): Promise<ProfileDto | null>;
+  /** US24 : remplace le profil. */
+  updateProfile(id: string, profile: ProfileInput): Promise<void>;
 }
 
 export interface NewClub {
@@ -81,6 +90,18 @@ export interface ClubRepository {
   findByIds(ids: readonly string[]): Promise<ClubDto[]>;
   /** US18 : désactive ou réactive un club ; null s'il n'existe pas. */
   setActive(id: string, isActive: boolean): Promise<ClubDto | null>;
+  /** US15 : modifie les champs donnés du profil. */
+  updateProfile(id: string, patch: ClubProfilePatch): Promise<void>;
+}
+
+export type ClubProfilePatch = Partial<ClubProfileInput & { logoUrl: string | null; bannerUrl: string | null }>;
+
+/** US15 : stockage public des images. */
+export interface ImageRepository {
+  /** Enregistre l'image et renvoie son adresse publique. */
+  upload(path: string, data: Buffer, type: ImageType): Promise<string>;
+  /** Supprime une image envoyée par `upload` ; sans effet pour une autre adresse. */
+  remove(url: string): Promise<void>;
 }
 
 export interface MembershipRepository {
@@ -198,6 +219,11 @@ export interface UpcomingEventsQuery {
   includeHidden: boolean;
   /** US16 : clubs dont les événements « membres » sont visibles ; 'all' pour un administrateur. */
   memberClubIds: readonly string[] | 'all';
+  /** US29 : filtres facultatifs ; l'événement commence dans [from, before[ (instants ISO). */
+  clubSlug?: string;
+  category?: ClubCategory;
+  from?: string;
+  before?: string;
 }
 
 export interface RegistrationRepository {
@@ -259,6 +285,7 @@ export interface Deps {
   reports: ReportRepository;
   directory: DirectoryRepository;
   stats: StatsRepository;
+  images: ImageRepository;
   /** E-mails promus administrateur a leur premiere connexion (amorcage). */
   adminEmails: ReadonlySet<string>;
 }
