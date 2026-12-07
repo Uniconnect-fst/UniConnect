@@ -6,6 +6,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { can, type AgendaEventDto, type ApiErrorBody, type EventDetailDto } from '@uniconnect/shared';
 import { firstValueFrom, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { ReportButtonComponent } from '../../components/report-button/report-button.component';
 import { AuthService } from '../../core/services/auth.service';
 import { downloadEventIcs } from './calendar-download';
 import { formatEventDate, placesLabel, remainingPlaces } from './event-format';
@@ -13,11 +14,12 @@ import { formatEventDate, placesLabel, remainingPlaces } from './event-format';
 /**
  * US05 : détail d'un événement (date, lieu, club organisateur, places restantes, date limite d'inscription).
  * US12 : inscription et désinscription de l'étudiant connecté.
+ * US21 : signalement de l'événement.
  * US26 : ajout à l'agenda personnel (.ics). US27 : liste d'attente quand l'événement est complet.
  */
 @Component({
   selector: 'app-event-detail-page',
-  imports: [RouterLink],
+  imports: [RouterLink, ReportButtonComponent],
   template: `
     <section class="page">
       <a routerLink="/evenements" class="back">← Retour à l’agenda</a>
@@ -143,6 +145,10 @@ import { formatEventDate, placesLabel, remainingPlaces } from './event-format';
             <h2>À propos</h2>
             <p class="post-content">{{ e.description }}</p>
           </div>
+        }
+
+        @if (auth.isAuthenticated()) {
+          <app-report-button targetType="event" [targetId]="e.id" />
         }
       }
     </section>

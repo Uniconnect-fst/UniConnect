@@ -103,6 +103,30 @@ describe('EventDetailPage', () => {
     });
   });
 
+  describe('US21 - signalement', () => {
+    it('visiteur : pas de bouton « Signaler »', async () => {
+      const { button, loaded } = await setup();
+      await loaded();
+      expect(button('Signaler')).toBeUndefined();
+    });
+
+    it('utilisateur connecté : signale cet événement', async () => {
+      const { http, el, text, button, loaded, settle } = await setup(account('enseignant'));
+      await loaded();
+      button('Signaler')!.click();
+      await settle();
+      el.querySelector<HTMLInputElement>('.report-form input[value="spam"]')!.dispatchEvent(new Event('change'));
+      button('Envoyer le signalement')!.click();
+
+      const req = http.expectOne(`${environment.apiUrl}/reports`);
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toMatchObject({ targetType: 'event', targetId: atelier.id, reason: 'spam' });
+      req.flush({});
+      await settle();
+      expect(text()).toContain('votre signalement a été transmis');
+    });
+  });
+
   describe('US12 - inscription', () => {
     it('visiteur : invité à se connecter, pas de bouton d’inscription', async () => {
       const { el, text, button, loaded } = await setup();
