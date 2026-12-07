@@ -11,7 +11,7 @@ import { NotificationService } from '../../core/services/notification.service';
     <section class="page">
       <header class="page-head">
         <h1>Notifications</h1>
-        <p class="muted">Les décisions sur vos demandes d’adhésion et les nouveaux événements de vos clubs, sur les 30 derniers jours.</p>
+        <p class="muted">Les décisions sur vos demandes d’adhésion et les nouveaux événements de vos clubs, sur les 30 derniers jours. Vous les recevez aussi par e-mail.</p>
       </header>
 
       @if (!service.loaded()) {
@@ -25,7 +25,7 @@ import { NotificationService } from '../../core/services/notification.service';
       } @else if (service.items().length === 0) {
         <div class="card empty">
           <p><strong>Aucune notification pour le moment</strong></p>
-          <p class="muted">Vous serez prévenu ici quand une demande d’adhésion sera traitée ou qu’un de vos clubs publiera un événement.</p>
+          <p class="muted">Vous serez prévenu ici et par e-mail quand une demande d’adhésion sera traitée ou qu’un de vos clubs publiera un événement.</p>
           <div class="actions"><a routerLink="/clubs" class="btn primary small">Découvrir les clubs</a></div>
         </div>
       } @else {

@@ -4,6 +4,7 @@ import { ClubService } from './club.service.js';
 import { ClubProfileService } from './club-profile.service.js';
 import { DashboardService } from './dashboard.service.js';
 import { DirectoryService } from './directory.service.js';
+import { EmailNotifier } from './email-notifier.js';
 import { EventService } from './event.service.js';
 import { MemberService } from './member.service.js';
 import { MembershipService } from './membership.service.js';
@@ -36,14 +37,15 @@ export interface Services {
 }
 
 export function createServices(deps: Deps): Services {
+  const emails = new EmailNotifier(deps);
   return {
     users: new UserService(deps),
     clubs: new ClubService(deps),
     clubProfiles: new ClubProfileService(deps),
-    memberships: new MembershipService(deps),
+    memberships: new MembershipService(deps, emails),
     members: new MemberService(deps),
     posts: new PostService(deps),
-    events: new EventService(deps),
+    events: new EventService(deps, emails),
     registrations: new RegistrationService(deps),
     reports: new ReportService(deps),
     directory: new DirectoryService(deps),

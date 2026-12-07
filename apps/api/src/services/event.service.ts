@@ -12,6 +12,7 @@ import {
 } from '@uniconnect/shared';
 import { HttpError } from '../lib/http-error.js';
 import type { Deps, RegistrationResult, WaitlistResult } from '../types/domain.js';
+import type { EmailNotifier } from './email-notifier.js';
 
 /** US22 : un contenu masqué n'est plus visible que des administrateurs. */
 const isAdmin = (viewer: CurrentUser | null) => viewer?.role === 'administrateur' && viewer.status === 'actif';
@@ -37,7 +38,10 @@ const WAITLIST_ERRORS: Record<Exclude<WaitlistResult, 'ok' | 'not_found'>, [stri
 
 /** US05 : agenda public ; US11 : gestion des événements d'un club ; US12 : inscriptions ; US27 : liste d'attente. */
 export class EventService {
-  constructor(private readonly deps: Pick<Deps, 'events' | 'members'>) {}
+  constructor(
+    private readonly deps: Pick<Deps, 'events' | 'members'>,
+    private readonly emails?: Pick<EmailNotifier, 'eventPublished'>,
+  ) {}
 
   /**
    * US05 : événements à venir visibles par `viewer` (null = visiteur non connecté), triés par date, paginés.
@@ -147,8 +151,11 @@ export class EventService {
     return this.deps.events.listByClub(clubId, { includeHidden: isAdmin(viewer) });
   }
 
-  create(clubId: string, input: EventInput): Promise<EventDto> {
-    return this.deps.events.create(clubId, input);
+  async create(clubId: string, input: EventInput): Promise<EventDto> {
+    const event = await this.deps.events.create(clubId, input);
+    // US25 : les membres du club sont prévenus par e-mail.
+    await this.emails?.eventPublished(event);
+    return event;
   }
 
   /** La capacité ne peut pas descendre sous le nombre d'inscrits ; un événement annulé n'est plus modifiable. */

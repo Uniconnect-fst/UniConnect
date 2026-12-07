@@ -34,6 +34,7 @@ import type {
   ClubProfilePatch,
   ClubRepository,
   Deps,
+  MailMessage,
   DirectoryRepository,
   EventRepository,
   Identity,
@@ -828,7 +829,15 @@ export function setup(profiles: Record<string, Partial<Identity>> = {}, adminEma
   const bans: { clerkId: string; banned: boolean }[] = [];
   /** US15 : adresses des images actuellement stockées. */
   const images = new Set<string>();
+  /** US25 : e-mails envoyés. */
+  const outbox: MailMessage[] = [];
   const deps: Deps = {
+    mailer: {
+      async send(message) {
+        outbox.push(message);
+      },
+    },
+    appUrl: 'http://localhost:4200',
     images: {
       async upload(path) {
         const url = `https://images.test/${path}`;
@@ -884,5 +893,6 @@ export function setup(profiles: Record<string, Partial<Identity>> = {}, adminEma
     stats,
     bans,
     images,
+    outbox,
   };
 }

@@ -273,6 +273,19 @@ export interface StatsRepository {
 }
 
 /** Dépendances externes injectées dans l'application (réelles en production, factices en test). */
+/** US25 : un e-mail à envoyer. */
+export interface MailMessage {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+}
+
+/** US25 : envoi d'e-mails ; `send` ne fait qu'enregistrer l'envoi (il part en arrière-plan). */
+export interface Mailer {
+  send(message: MailMessage): Promise<void>;
+}
+
 export interface Deps {
   identity: IdentityProvider;
   users: UserRepository;
@@ -288,4 +301,8 @@ export interface Deps {
   images: ImageRepository;
   /** E-mails promus administrateur a leur premiere connexion (amorcage). */
   adminEmails: ReadonlySet<string>;
+  /** US25 : envoi des notifications par e-mail. */
+  mailer: Mailer;
+  /** US25 : adresse du site, pour les liens des e-mails. */
+  appUrl: string;
 }

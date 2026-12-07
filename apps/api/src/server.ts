@@ -2,6 +2,7 @@ import { clerkMiddleware } from '@clerk/express';
 import { createApp } from './app.js';
 import { clerkIdentityProvider } from './lib/clerk.js';
 import { loadEnv } from './config/env.js';
+import { createMailer } from './lib/mailer.js';
 import { createSupabase } from './lib/supabase.js';
 import {
   SupabaseClubRepository,
@@ -36,6 +37,8 @@ const app = createApp(
     stats: new SupabaseStatsRepository(db),
     images: new SupabaseImageRepository(db),
     adminEmails: new Set(env.ADMIN_EMAILS),
+    mailer: createMailer(env),
+    appUrl: env.WEB_ORIGIN,
   },
 );
 

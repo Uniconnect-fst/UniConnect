@@ -16,6 +16,13 @@ const schema = z.object({
     .string()
     .default('')
     .transform((v) => v.split(',').map((e) => e.trim().toLowerCase()).filter(Boolean)),
+  /** US25 : serveur SMTP des notifications par e-mail ; sans lui, les e-mails sont écrits dans la console. */
+  SMTP_HOST: z.string().optional().transform((v) => v || undefined),
+  SMTP_PORT: z.coerce.number().int().positive().default(587),
+  SMTP_USER: z.string().optional().transform((v) => v || undefined),
+  SMTP_PASS: z.string().optional().transform((v) => v || undefined),
+  /** Expéditeur, par exemple « UniConnect <uniconnect.fst@gmail.com> ». */
+  MAIL_FROM: z.string().optional().transform((v) => v || undefined),
 });
 
 export type Env = z.infer<typeof schema>;
