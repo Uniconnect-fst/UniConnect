@@ -563,3 +563,23 @@ app-root { position: relative; z-index: 1; }
 @media (max-width: 40rem) {
   .pin { width: 1.5rem; height: 1.5rem; font-size: 0.7rem; }
 }
+
+/* En-tête sur une seule ligne, même avec les menus longs (responsable, enseignant, administrateur). */
+.topbar-inner { max-width: 84rem; flex-wrap: nowrap; }
+.brand, .account { flex: none; }
+.topbar nav { gap: 0.15rem; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.topbar nav a { padding: 0.45rem 0.8rem; }
+/* Écran moyen : le nom et le rôle cèdent la place, l'avatar reste (son infobulle les rappelle). */
+@media (max-width: 86rem) {
+  .who { display: none; }
+}
+/* Petit écran ou vieux projecteur : les liens passent proprement sur une deuxième ligne. */
+@media (max-width: 75rem) {
+  .topbar-inner { flex-wrap: wrap; padding-top: 0.35rem; row-gap: 0; }
+  .topbar nav { order: 3; flex: 1 0 100%; padding-bottom: 0.4rem; }
+}
+/* Téléphone : le logo seul, pour garder les boutons du compte sur la même ligne. */
+@media (max-width: 30rem) {
+  .brand span { display: none; }
+  .account { gap: 0.45rem; }
+}
